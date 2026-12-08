@@ -1,0 +1,1049 @@
+{
+  "public_table": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "rows": 49152,
+    "width": 576,
+    "bytes": 56623104,
+    "prep_seconds": 0.5276901020000002,
+    "checks": [
+      {
+        "id": 0,
+        "reference_matvec_ms": 0.07428000000064827,
+        "separately_computed_mismatches": 0,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "reference_matvec_ms": 0.03500000000045134,
+        "separately_computed_mismatches": 0,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "reference_matvec_ms": 0.03229000000004589,
+        "separately_computed_mismatches": 0,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      }
+    ]
+  },
+  "plaintext": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "python": "3.12.3",
+    "projection": [
+      {
+        "id": 0,
+        "ms": 13514.681460999998,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.29641000000069084,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.07138000000139755,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.05755000000107202,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.05454000000071346,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.07543000000254096,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.05743000000180132,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.05514000000061969,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.051719999998312005,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      }
+    ],
+    "full_generation": [
+      {
+        "id": 0,
+        "ms": 8190.41782299999,
+        "text": "\n"
+      },
+      {
+        "id": 12345,
+        "ms": 12.776289999990809,
+        "text": "."
+      },
+      {
+        "id": 49151,
+        "ms": 10.841279999993958,
+        "text": "."
+      },
+      {
+        "id": 0,
+        "ms": 11.180569999993395,
+        "text": "\n"
+      },
+      {
+        "id": 12345,
+        "ms": 11.052919999997357,
+        "text": "."
+      },
+      {
+        "id": 49151,
+        "ms": 10.861759999997389,
+        "text": "."
+      },
+      {
+        "id": 0,
+        "ms": 11.021020000001158,
+        "text": "\n"
+      },
+      {
+        "id": 12345,
+        "ms": 11.073400999990213,
+        "text": "."
+      },
+      {
+        "id": 49151,
+        "ms": 10.741359999997258,
+        "text": "."
+      }
+    ]
+  },
+  "narrow": {
+    "bootstrap_and_packing_key_bytes": 369361032,
+    "keyswitch_key_bytes": 25231416,
+    "lookup_table_bytes": 8388608,
+    "lut_prep_ms": 4.150718,
+    "rows": 49152,
+    "samples": [
+      {
+        "binary_request_bytes": 184,
+        "bits_per_ciphertext": 1,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48387,
+          15805
+        ],
+        "id": 0,
+        "id_expand_ms": 1.1437439999999999,
+        "local_ms": 3099.44359,
+        "mismatches": 0,
+        "server_ms": 3098.2245329999996
+      },
+      {
+        "binary_request_bytes": 184,
+        "bits_per_ciphertext": 1,
+        "first_four_bf16": [
+          48953,
+          15833,
+          48666,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 1.177761,
+        "local_ms": 3017.26521,
+        "mismatches": 0,
+        "server_ms": 3015.5388150000003
+      },
+      {
+        "binary_request_bytes": 184,
+        "bits_per_ciphertext": 1,
+        "first_four_bf16": [
+          48934,
+          48833,
+          48597,
+          48953
+        ],
+        "id": 49151,
+        "id_expand_ms": 0.984639,
+        "local_ms": 2959.405814,
+        "mismatches": 0,
+        "server_ms": 2958.242441
+      },
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48387,
+          15805
+        ],
+        "id": 0,
+        "id_expand_ms": 465.394549,
+        "local_ms": 3589.552995,
+        "mismatches": 0,
+        "server_ms": 3588.8611020000003
+      },
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48953,
+          15833,
+          48666,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 445.531788,
+        "local_ms": 3520.8265189999997,
+        "mismatches": 0,
+        "server_ms": 3520.124929
+      },
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48934,
+          48833,
+          48597,
+          48953
+        ],
+        "id": 49151,
+        "id_expand_ms": 460.051159,
+        "local_ms": 3567.70674,
+        "mismatches": 0,
+        "server_ms": 3566.9548959999997
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48387,
+          15805
+        ],
+        "id": 0,
+        "id_expand_ms": 550.139332,
+        "local_ms": 3599.672677,
+        "mismatches": 0,
+        "server_ms": 3599.454108
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48953,
+          15833,
+          48666,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 562.271999,
+        "local_ms": 3552.1985379999996,
+        "mismatches": 0,
+        "server_ms": 3551.965263
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48934,
+          48833,
+          48597,
+          48953
+        ],
+        "id": 49151,
+        "id_expand_ms": 558.655571,
+        "local_ms": 3499.3287459999997,
+        "mismatches": 0,
+        "server_ms": 3499.111511
+      }
+    ],
+    "setup_ms": 1290.803191,
+    "width": 4
+  },
+  "four_nibbles": {
+    "bootstrap_and_packing_key_bytes": 369361032,
+    "keyswitch_key_bytes": 25231416,
+    "lookup_table_bytes": 1207959552,
+    "lut_prep_ms": 284.632424,
+    "rows": 49152,
+    "samples": [
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48387,
+          15805
+        ],
+        "id": 0,
+        "id_expand_ms": 325.146633,
+        "local_ms": 6665.124067,
+        "mismatches": 0,
+        "server_ms": 6661.72764
+      },
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48953,
+          15833,
+          48666,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 318.479506,
+        "local_ms": 6520.816304,
+        "mismatches": 0,
+        "server_ms": 6517.098895
+      },
+      {
+        "binary_request_bytes": 88,
+        "bits_per_ciphertext": 4,
+        "first_four_bf16": [
+          48934,
+          48833,
+          48597,
+          48953
+        ],
+        "id": 49151,
+        "id_expand_ms": 329.224548,
+        "local_ms": 6451.146675,
+        "mismatches": 0,
+        "server_ms": 6447.806974
+      }
+    ],
+    "setup_ms": 1186.970819,
+    "width": 576
+  },
+  "scalar_id": {
+    "bootstrap_and_packing_key_bytes": 369361032,
+    "keyswitch_key_bytes": 25231416,
+    "lookup_table_bytes": 1207959552,
+    "lut_prep_ms": 286.76243600000004,
+    "rows": 49152,
+    "samples": [
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48387,
+          15805
+        ],
+        "id": 0,
+        "id_expand_ms": 413.78131099999996,
+        "local_ms": 6907.641993,
+        "mismatches": 0,
+        "server_ms": 6903.942408
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48953,
+          15833,
+          48666,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 441.641269,
+        "local_ms": 6930.448929,
+        "mismatches": 0,
+        "server_ms": 6927.063261
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48934,
+          48833,
+          48597,
+          48953
+        ],
+        "id": 49151,
+        "id_expand_ms": 421.656601,
+        "local_ms": 6638.236013000001,
+        "mismatches": 0,
+        "server_ms": 6634.74983
+      }
+    ],
+    "setup_ms": 1198.2005490000001,
+    "width": 576
+  },
+  "online_cpu_reference": {
+    "ring": 16384,
+    "slots": 8192,
+    "selector_ciphertexts": 192,
+    "session_bytes": 125867608,
+    "setup_ms": 444.7335950000002,
+    "samples": [
+      {
+        "id": 0,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 39663.376577999996,
+        "projection_ms": 4322.758615000005,
+        "local_ms": 48657.208503,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.013874530792236328
+      },
+      {
+        "id": 12345,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 39885.18179,
+        "projection_ms": 4333.686,
+        "local_ms": 48774.486678999994,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.02832794189453125
+      },
+      {
+        "id": 49151,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 39685.479444,
+        "projection_ms": 4293.528674000016,
+        "local_ms": 48547.470375000004,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.011439800262451172
+      }
+    ]
+  },
+  "gpu_table": {
+    "rows": 49152,
+    "width": 576,
+    "precompute_seconds": 9.07646875,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "cpu_reference_mismatches": 12623570,
+    "tested_rows": [
+      {
+        "id": 0,
+        "cpu_mismatches": 168,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.03125,
+          0.09326171875
+        ]
+      },
+      {
+        "id": 12345,
+        "cpu_mismatches": 168,
+        "first_four": [
+          -0.71875,
+          0.1064453125,
+          -0.1494140625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "cpu_mismatches": 462,
+        "first_four": [
+          -0.65234375,
+          -0.375,
+          -0.10498046875,
+          -0.7265625
+        ]
+      }
+    ]
+  },
+  "matched_gpu_fused": {
+    "bootstrap_and_packing_key_bytes": 369361032,
+    "keyswitch_key_bytes": 25231416,
+    "lookup_table_bytes": 1207959552,
+    "lut_prep_ms": 245.468914,
+    "rows": 49152,
+    "samples": [
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48384,
+          15807
+        ],
+        "id": 0,
+        "id_expand_ms": 374.51995,
+        "local_ms": 5853.497396,
+        "mismatches": 0,
+        "server_ms": 5849.930137
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48952,
+          15834,
+          48665,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 351.364519,
+        "local_ms": 5779.359915999999,
+        "mismatches": 0,
+        "server_ms": 5776.898316000001
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48935,
+          48832,
+          48599,
+          48954
+        ],
+        "id": 49151,
+        "id_expand_ms": 356.35947,
+        "local_ms": 5804.042862,
+        "mismatches": 0,
+        "server_ms": 5801.248182
+      }
+    ],
+    "setup_ms": 1052.019661,
+    "width": 576
+  },
+  "standalone_gpu_checked_online": {
+    "gpu_table": true,
+    "ring": 16384,
+    "slots": 8192,
+    "selector_ciphertexts": 192,
+    "session_bytes": 125867608,
+    "setup_ms": 497.3612699999999,
+    "samples": [
+      {
+        "id": 0,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 43032.918408,
+        "projection_ms": 4376.792919000003,
+        "local_ms": 53309.521577,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.015297412872314453
+      },
+      {
+        "id": 12345,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 42348.239064,
+        "projection_ms": 4620.093556000001,
+        "local_ms": 52754.15702200001,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.02510356903076172
+      },
+      {
+        "id": 49151,
+        "query_bytes": 251893824,
+        "response_ciphertexts": 72,
+        "lookup_ms": 40658.83806600002,
+        "projection_ms": 4578.69720399998,
+        "local_ms": 50828.061305999996,
+        "bf16_mismatches": 0,
+        "max_abs_error_before_rounding": 0.010493278503417969
+      }
+    ]
+  },
+  "initial_untagged_capture": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "python": "3.12.3",
+    "projection": [
+      {
+        "id": 0,
+        "ms": 13778.760764,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.3815799999991043,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.0688499999981218,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.05552000000008661,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.055679999999114216,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.05866999999781797,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.053079000000622045,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.05228999999928874,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.051710000001037315,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      }
+    ],
+    "full_generation": [
+      {
+        "id": 0,
+        "ms": 8610.452943000006,
+        "text": "\n",
+        "engine_q_mismatches": 572
+      },
+      {
+        "id": 12345,
+        "ms": 14.60396699999933,
+        "text": ".",
+        "engine_q_mismatches": 575
+      },
+      {
+        "id": 49151,
+        "ms": 11.53875800000037,
+        "text": ".",
+        "engine_q_mismatches": 574
+      },
+      {
+        "id": 0,
+        "ms": 13.676076999999509,
+        "text": "\n",
+        "engine_q_mismatches": 572
+      },
+      {
+        "id": 12345,
+        "ms": 12.780947999999626,
+        "text": ".",
+        "engine_q_mismatches": 575
+      },
+      {
+        "id": 49151,
+        "ms": 12.677996999997276,
+        "text": ".",
+        "engine_q_mismatches": 574
+      },
+      {
+        "id": 0,
+        "ms": 13.432488000006515,
+        "text": "\n",
+        "engine_q_mismatches": 572
+      },
+      {
+        "id": 12345,
+        "ms": 11.30956800000149,
+        "text": ".",
+        "engine_q_mismatches": 575
+      },
+      {
+        "id": 49151,
+        "ms": 11.261697999998432,
+        "text": ".",
+        "engine_q_mismatches": 574
+      }
+    ]
+  },
+  "token_tagged_engine_capture": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "python": "3.12.3",
+    "projection": [
+      {
+        "id": 0,
+        "ms": 13761.247445,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.3090399999976512,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.0914500000028795,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.05967999999967333,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.05565000000018472,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.05442999999871745,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 0.053740000002022725,
+        "first_four": [
+          -0.6015625,
+          0.5703125,
+          -0.031982421875,
+          0.09228515625
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 0.05347000000099911,
+        "first_four": [
+          -0.72265625,
+          0.10595703125,
+          -0.150390625,
+          -1.1484375
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 0.050270000002683446,
+        "first_four": [
+          -0.6484375,
+          -0.376953125,
+          -0.10400390625,
+          -0.72265625
+        ]
+      }
+    ],
+    "full_generation": [
+      {
+        "id": 0,
+        "ms": 10413.904201999998,
+        "text": "\n",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48922,
+          16146,
+          48384,
+          15807
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 14.687249999994378,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48952,
+          15834,
+          48665,
+          49043
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 12.200479000000541,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48935,
+          48832,
+          48599,
+          48954
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 12.550149999995597,
+        "text": "\n",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48922,
+          16146,
+          48384,
+          15807
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 11.816799000001765,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48952,
+          15834,
+          48665,
+          49043
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 11.665539999995644,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48935,
+          48832,
+          48599,
+          48954
+        ]
+      },
+      {
+        "id": 0,
+        "ms": 11.84003999999561,
+        "text": "\n",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48922,
+          16146,
+          48384,
+          15807
+        ]
+      },
+      {
+        "id": 12345,
+        "ms": 14.368188999995368,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48952,
+          15834,
+          48665,
+          49043
+        ]
+      },
+      {
+        "id": 49151,
+        "ms": 11.50808000001291,
+        "text": ".",
+        "kernel_mismatches": 0,
+        "engine_table_mismatches": 0,
+        "observed_first_four_bits": [
+          48935,
+          48832,
+          48599,
+          48954
+        ]
+      }
+    ]
+  },
+  "live_engine_table_fused": {
+    "bootstrap_and_packing_key_bytes": 369361032,
+    "keyswitch_key_bytes": 25231416,
+    "lookup_table_bytes": 1207959552,
+    "lut_prep_ms": 207.844487,
+    "rows": 49152,
+    "samples": [
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48922,
+          16146,
+          48384,
+          15807
+        ],
+        "id": 0,
+        "id_expand_ms": 363.83928,
+        "local_ms": 5937.027773,
+        "mismatches": 0,
+        "server_ms": 5933.737754
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48952,
+          15834,
+          48665,
+          49043
+        ],
+        "id": 12345,
+        "id_expand_ms": 381.997244,
+        "local_ms": 5828.557095,
+        "mismatches": 0,
+        "server_ms": 5824.644913
+      },
+      {
+        "binary_request_bytes": 64,
+        "bits_per_ciphertext": 16,
+        "first_four_bf16": [
+          48935,
+          48832,
+          48599,
+          48954
+        ],
+        "id": 49151,
+        "id_expand_ms": 411.090468,
+        "local_ms": 5949.135402,
+        "mismatches": 0,
+        "server_ms": 5945.949061
+      }
+    ],
+    "setup_ms": 1068.4303559999998,
+    "width": 576
+  }
+}

@@ -11,6 +11,7 @@ We are testing whether encrypted inference can preserve model outputs and stay w
 | 2026-12-07 | [Page load and overlapping selector preparation](#page-load-and-overlapping-selector-preparation) | Completed in Chrome and on Modal CPU | Background preparation reduced median exposed wait from 81 to 4 ms. First-session upload was 78.7 MB. |
 | 2026-12-07 | [Rotation keys and request budgets](#rotation-keys-and-request-budgets) | Completed on Modal CPU | Two keys reduced setup to 5.25 MB. The JSON request still exceeded 1 MB. |
 | 2026-12-07 | [Seeded encrypted token transport and lookup](#seeded-encrypted-token-transport-and-lookup) | Completed on Modal CPU | One encrypted token ID fit a 155-byte JSON envelope. The separate private row lookup used 315 bytes and took 73 ms on a 16-row table. |
+| 2026-12-07 | [First projection at model vocabulary size](#first-projection-at-model-vocabulary-size) | Measured on CPU and RTX PRO 6000 | 64-byte encrypted ID, full 49,152-row vocabulary, and a 576-coordinate Q vector. Session size and latency exceed the target. |
 
 ## Private row selection and packing
 
@@ -129,6 +130,44 @@ JSON sizes use the same compact envelope as the rotation experiments. They are d
 The seed reduces fresh client uploads substantially. These measurements leave a gap between delivering compact encrypted IDs and using them for inference over a realistic vocabulary. Security of a complete protocol, browser timing, cross-scheme conversion, end-to-end parity and the 15 ms added-latency goal remain open.
 
 The prototype uses TFHE-rs 1.4.3 core primitives, a native 64-bit modulus, a binary secret of dimension 2,048, and TUniform noise bound parameter 17. Dimension and noise are taken from the flattened GLWE key parameters in the library's v1.1 group-3, two-message-bit, two-carry-bit set. Run from the experiments directory with `MODAL_PROFILE=ai-team-core modal run seeded_modal.py`. [Rust benchmark](seeded/src/main.rs) · [Full samples](results/seeded_lookup.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-3P2I5QP2M6TU6MKHEeUbRx) · [TFHE-rs seeded encryption](https://docs.rs/tfhe/1.4.3/tfhe/core_crypto/algorithms/lwe_encryption/fn.encrypt_seeded_lwe_ciphertext_list.html)
+
+## First projection at model vocabulary size
+
+Can a compact encrypted input produce all 576 values of the first attention query projection for a real checkpoint? We used SmolLM2-135M revision `93efa2f097d58c2a74874c7e644dbc9b0cee75a2` with 49,152 vocabulary rows and BF16 weights. The target is the first layer's Q vector before rotary position encoding. The public fixtures are token IDs 0, 12,345, and 49,151. No subsequent transformer layers run in the encrypted benchmarks. [Model configuration](https://huggingface.co/HuggingFaceTB/SmolLM2-135M/blob/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/config.json) · [Recorded samples](results/model_projection.json)
+
+**Plaintext control.** Plain SGLang v0.5.6.post2 on a single NVIDIA RTX PRO 6000 generated one greedy token from one token ID in a median 11.04 ms after the first three warm-up requests (six timed calls). Prefix caching and CUDA graphs were disabled. The isolated eager embedding, normalization, and Q projection took 0.056 ms. Timing was local to the running container. The complete generation timing and the projection timing cover different work. [RTX control run](https://modal.com/apps/ai-team-core/main/ap-S8sPsnxBZ7PlSUyYIB4ph5)
+
+**Private fused lookup.** The first projection depends only on the public model and the token ID, so the server can compute every possible row once. A TFHE-rs CPU evaluator receives the seeded encrypted ID, extracts address bits and uses circuit bootstrapping and vertical packing to privately select the precomputed values. The evaluator returns 2,304 encrypted four-bit pieces for 576 BF16 words. The test driver decrypts them for verification. Reuse for subsequent encrypted attention would require a suitable numeric representation.
+
+| Online request | Output width | Median local time | Reference | BF16 coordinate mismatches |
+| --- | ---: | ---: | --- | ---: |
+| 88 bytes, four encrypted nibbles | 576 | 6.52 s | CPU-derived table | 0 / 1,728 |
+| 64 bytes, one encrypted ID | 576 | 6.91 s | CPU-derived table | 0 / 1,728 |
+| 64 bytes, one encrypted ID | 576 | 5.80 s | RTX-derived table | 0 / 1,728 |
+| 64 bytes, one encrypted ID | 576 | 5.94 s | Live SGLang modules | 0 / 1,728 |
+
+Evaluation used four reserved Modal CPUs and TFHE-rs 1.4.3 legacy WOPBS parameters. The legacy cryptographic parameters provide a feasibility benchmark. A production security assessment is still required. The single-process local timer includes client encryption, binary request serialization, server evaluation and test decryption. Cold setup for the live-module run was 1.07 s for key generation and conversion. Uncompressed server keys had a serialized size of 394,592,448 bytes, including the key-switching key. At an ideal 100 Mbit/s, transmitting those keys would take 31.57 s. This is a transfer estimate. The 64-byte request would occupy 155 bytes in the earlier test's JSON envelope. The public projected table occupies 56,623,104 bytes and the padded lookup representation occupies 1,207,959,552 bytes. [Narrow encoding comparison](https://modal.com/apps/ai-team-core/main/ap-Yl1Hh2cadAwAsu9KAoddPZ) · [Full-width nibble run](https://modal.com/apps/ai-team-core/main/ap-kxb02zSPp8lUtqHUpPZi8N) · [Scalar ID run](https://modal.com/apps/ai-team-core/main/ap-8n0uDCUHZECX65nm1Panfz) · [RTX-reference encrypted lookup](https://modal.com/apps/ai-team-core/main/ap-NnHR5NrpazsIePgIdQMH7q)
+
+**Reference precision.** The initial CPU reference rounds intermediate normalization values to BF16, then projects with FP32 accumulation and BF16 output. A batch-one RTX reference uses SGLang's CUDA RMSNorm kernel and a packed QKV matrix. Across the entire vocabulary, 12,623,570 of 28,311,552 projected coordinates differed in their BF16 representation. This is a numerical comparison of two plaintext execution paths. We reran the encrypted lookup with the GPU-derived table. [RTX table comparison](https://modal.com/apps/ai-team-core/main/ap-XFSHVmaJZ5040P0HP6PAWo)
+
+**In-engine verification.** A first untagged debug hook wrote every one-token pass to a shared filename and reported incorrect mismatches. The corrected probe records the input ID at the embedding layer and writes the first QKV module's output under that ID. Across three repetitions of each public ID, every one of the 576 captured Q values matched both the standalone CUDA table and a second table generated using the live SGLang modules. The final encrypted run used the table built with the live modules and recovered all sampled coordinates exactly. Hooked runs were kept separate from latency measurements. [Encrypted live-module table run](https://modal.com/apps/ai-team-core/main/ap-QRZjh2lT8GNjVeB2DYVju3) [Initial probe](https://modal.com/apps/ai-team-core/main/ap-F1pTPCo2AmAlqL0uB0nOMT) · [Token-tagged engine check](https://modal.com/apps/ai-team-core/main/ap-8Kcayt0Bube2MJYYEJP9Zr)
+
+**Online multiplication control.** The independent OpenFHE path selects a normalized embedding privately and computes all Q matrix products on ciphertexts. It sends 192 selector ciphertexts per token (251,893,824 bytes), with 125,867,608 bytes of session material. The initial CPU reference took a median 39.69 s for selection and 4.32 s for multiplication, including online encoding of public weights. All sampled outputs matched that CPU reference after BF16 rounding. With CUDA-derived normalized embeddings and Q as the reference, the full check took a median 52.75 s with zero BF16 mismatches for the three sampled IDs. [CUDA-reference OpenFHE run](https://modal.com/apps/ai-team-core/main/ap-TLZxGqU2GUKgUj2UJTI8HR)
+
+This control uses its own CKKS selectors. The 64-byte TFHE query has no implemented conversion to this path. [OpenFHE CPU reference](https://modal.com/apps/ai-team-core/main/ap-9Fh3kuRbcM87YNVqZvfwou)
+
+Run from the experiments directory with the `ai-team-core` Modal profile. Prepare the public table before running CPU experiments; generate the RTX table before selecting `--gpu-table` or `--capture`. Only checkpoint-derived model material is persisted in the Modal volume.
+
+```sh
+export MODAL_PROFILE=ai-team-core
+modal run projection_prepare_modal.py
+modal run projection_plaintext.py
+modal run projection_plaintext.py --kernel
+modal run projection_plaintext.py --build-table
+modal run projection_fhe_modal.py --width 4
+modal run projection_fhe_modal.py --width 576 --bits 16 --engine-table
+modal run projection_online.py --gpu-table
+```
 
 ## Reproduce the measurements
 
