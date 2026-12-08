@@ -11,12 +11,12 @@ volume = modal.Volume.from_name("sglang-pq-fhe-public-projection")
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("numpy==2.2.6")
-    .add_local_python_source("projection_model")
+    .add_local_python_source("projection_model", "score_table")
 )
 
 
 @app.function(image=image, volumes={"/tables": volume}, cpu=8, memory=8192, timeout=900)
-def evaluate():
+def evaluate(bridge_binary=False):
     import os
     import shutil
     import subprocess
@@ -24,23 +24,17 @@ def evaluate():
     from time import perf_counter
 
     import numpy as np
-
-    def bf(x):
-        bits = np.ascontiguousarray(x, dtype=np.float32).view(np.uint32)
-        return ((bits + 0x7FFF + ((bits >> 16) & 1)) & 0xFFFF0000).view(np.float32)
+    from score_table import bf, coefficient_table
 
     domain = 1 << 20
     amplitude = 1 << 23
-    score = (np.arange(domain) - domain // 2) * (64.0 / domain)
-    exps = np.exp(np.stack([-np.maximum(score, 0), np.minimum(score, 0)]))
-    coefficients = np.rint(bf(exps) / exps.sum(axis=0) * amplitude).astype(np.uint64)
-    packed = coefficients[0] | (coefficients[1] << 24)
-    table = np.column_stack([(packed >> shift).astype("<u2") for shift in (0, 16, 32)])
+    table = coefficient_table()
     folder = Path("/tables") / REVISION / "block"
     results = []
     with tempfile.TemporaryDirectory() as directory:
         local = Path(directory)
-        exe = shutil.copy2("/tables/native/score-v1", local / "native")
+        binary = "bridge-v1" if bridge_binary else "score-v1"
+        exe = shutil.copy2(Path("/tables/native") / binary, local / "native")
         os.chmod(exe, 0o700)
         table.tofile(local / "table")
         subprocess.run([exe, "setup", local], check=True)
@@ -120,9 +114,12 @@ def evaluate():
 
 
 @app.local_entrypoint()
-def main():
-    result = evaluate.remote()
-    Path(__file__).with_name("results").joinpath("block_score_lookup.json").write_text(
+def main(bridge_binary: bool = False):
+    result = evaluate.remote(bridge_binary)
+    name = (
+        "block_bridge_regression.json" if bridge_binary else "block_score_lookup.json"
+    )
+    Path(__file__).with_name("results").joinpath(name).write_text(
         json.dumps(result, indent=2) + "\n"
     )
     print(result)

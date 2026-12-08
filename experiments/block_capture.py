@@ -167,10 +167,22 @@ def replay(mode):
 
 
 @app.local_entrypoint()
-def test_replay(degree: int = 127, assisted: bool = False, mlp: bool = False):
+def test_replay(
+    degree: int = 127,
+    assisted: bool = False,
+    mlp: bool = False,
+    bridge_span: int = 0,
+    roundtrip: bool = False,
+):
     import json
 
     mode = "mlp" if mlp else ("assisted" if assisted else f"degree{degree}")
+    if bridge_span:
+        if bridge_span not in (32, 64):
+            raise ValueError("expected bridge span 32 or 64")
+        mode = f"bridge{bridge_span}"
+    if roundtrip:
+        mode = "roundtrip"
     result = replay.remote(mode)
     Path(__file__).with_name("results").joinpath(
         f"block_replay_{mode}.json"

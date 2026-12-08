@@ -29,3 +29,5 @@ with Client("http://127.0.0.1:30000", native, tokenizer_dir) as client:
 ```
 
 The [first-block experiments](experiments/README.md#online-smollm2-first-block-experiments) test encrypted attention and the full-width feed-forward layer on captured SmolLM2 activations. Replaying approximate attention changed generation on one of three prompts. Reproducing the SGLang kernel's BF16 rounding recovered the expected continuations on all three in a client-assisted test. The [integration plan](INTEGRATION_PLAN.md) records the timing, communication cost and remaining work to connect the operators.
+
+A subsequent two-token test connected OpenFHE and the Rust lookup through the weighted sum. Starting from encrypted query, key and value tensors, all 1,728 attention coordinates matched the recorded SGLang BF16 outputs across three prompts. The measured CPU stages took about four minutes across those prompts. [Connected attention measurements](experiments/results/block_score_roundtrip.json)

@@ -232,3 +232,22 @@ modal run experiments/block_scheme_switch.py --tight
 ```
 
 The lookup benchmark supplies an encrypted integer address directly. The conversion benchmark independently computes an encrypted address using OpenFHE's CKKS-to-FHEW scheme switch. Its readout decrypts the integer for verification. The two experiments use distinct ciphertext formats and keys.
+
+To exercise the cross-library switching key, first run the capture described above and then run these commands in the same Modal workspace.
+
+```sh
+modal run experiments/build_session.py --bridge
+modal run experiments/block_scheme_switch.py --bridge
+```
+
+The client creates a switching key for its two independently generated secrets. The test computes encrypted dot products in OpenFHE, converts the encrypted scores into LWE ciphertexts, and passes the ciphertext masks and bodies to the Rust evaluator. Rust switches the encryption key and performs the coefficient lookup. The diagnostic decrypts returned coefficients to check the attention values. All roles share one benchmark host. This experiment measures arithmetic interoperability.
+
+```sh
+modal run experiments/block_scheme_switch.py --bridge --narrow
+modal run experiments/block_capture.py::test_replay --bridge-span 32
+modal run experiments/block_score_lookup.py --bridge-binary
+modal run experiments/block_scheme_switch.py --roundtrip
+modal run experiments/block_capture.py::test_replay --roundtrip
+```
+
+The round-trip experiment uses the fixed [−16,16) score grid. The client generates an independent CKKS output key and encrypts the captured value tensors under it. Rust emits encrypted coefficient bits. OpenFHE packs these bits, reconstructs the weights and computes the weighted sum. The measurement client decrypts the resulting attention outputs for comparison and replay.

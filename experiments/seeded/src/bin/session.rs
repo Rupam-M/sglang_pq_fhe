@@ -57,7 +57,22 @@ fn setup(dir: &Path) -> io::Result<()> {
     write_words(&mut fs::File::create_new(dir.join("secret.bin"))?, big.as_ref())
 }
 
-fn serve(keys: &Path, table: &Path, bits: usize, rows: usize) -> io::Result<()> {
+// Created on the client. The evaluator receives only the resulting switching key.
+fn bridge_key(dir: &Path, dimension: usize) -> io::Result<()> {
+    assert!((1..=4096).contains(&dimension));
+    let source = LweSecretKey::from_container(read_words(&mut io::stdin().lock(), dimension)?);
+    let target = LweSecretKey::from_container(read_words(&mut fs::File::open(dir.join("secret.bin"))?, 2048)?);
+    let mut seed = new_seeder();
+    let seed = seed.as_mut();
+    let mut enc = EncryptionRandomGenerator::<DefaultRandomGenerator>::new(seed.seed(), seed);
+    let key = allocate_and_generate_new_lwe_keyswitch_key(&source, &target,
+        DecompositionBaseLog(4), DecompositionLevelCount(10),
+        Gaussian::from_dispersion_parameter(StandardDev(2.9403601535432533e-16), 0.0),
+        CiphertextModulus::new_native(), &mut enc);
+    write_words(&mut fs::File::create_new(dir.join("bridge.bin"))?, key.as_ref())
+}
+
+fn serve(keys: &Path, table: &Path, bits: usize, rows: usize, bridge: Option<&Path>, bit_output: bool) -> io::Result<()> {
     let modulus = CiphertextModulus::new_native();
     let mut file = fs::File::open(keys)?;
     assert_eq!(file.metadata()?.len(), ((BSK+PFKS+KSK)*8) as u64);
@@ -70,14 +85,26 @@ fn serve(keys: &Path, table: &Path, bits: usize, rows: usize) -> io::Result<()> 
         DecompositionBaseLog(15), DecompositionLevelCount(2), LweSize(2049), G, N, modulus);
     let ks = LweKeyswitchKey::from_container(read_words(&mut file, KSK)?,
         DecompositionBaseLog(6), DecompositionLevelCount(2), SMALL.to_lwe_size(), modulus);
+    let bridge = if let Some(path) = bridge {
+        let mut f = fs::File::open(path)?;
+        let bytes = f.metadata()?.len() as usize;
+        assert!(bytes % (2049 * 10 * 8) == 0 && (1..=4096).contains(&(bytes / (2049 * 10 * 8))));
+        Some(LweKeyswitchKey::from_container(read_words(&mut f, bytes/8)?,
+            DecompositionBaseLog(4), DecompositionLevelCount(10), LweSize(2049), modulus))
+    } else { None };
     let domain = 1usize << bits;
     let bytes = fs::read(table)?;
     assert_eq!(bytes.len(), rows * WORDS * 2);
-    let mut values = vec![0u64; domain * PARTS];
+    let chunk_bits = if bit_output { 1 } else { 4 };
+    let chunks = 16 / chunk_bits;
+    let output_count = WORDS * chunks;
+    let shift = if bit_output { 62 } else { 60 };
+    let mut values = vec![0u64; domain * output_count];
     for (i, b) in bytes.chunks_exact(2).enumerate() {
         let word = u16::from_le_bytes(b.try_into().unwrap());
-        for n in 0..4 {
-            values[((i % WORDS) * 4 + n) * domain + i / WORDS] = u64::from((word >> (4*n)) & 15) << 60;
+        for n in 0..chunks {
+            let digit = (word >> (chunk_bits * n)) & ((1 << chunk_bits) - 1);
+            values[((i % WORDS) * chunks + n) * domain + i / WORDS] = u64::from(digit) << shift;
         }
     }
     let lut = PolynomialList::from_container(values, N);
@@ -88,23 +115,30 @@ fn serve(keys: &Path, table: &Path, bits: usize, rows: usize) -> io::Result<()> 
     let extract = extract_bits_from_lwe_ciphertext_mem_optimized_requirement::<u64>(
         LweDimension(2048), SMALL, G, N, fft).unwrap().unaligned_bytes_required();
     let pack = circuit_bootstrap_boolean_vertical_packing_lwe_ciphertext_list_mem_optimized_requirement::<u64>(
-        LweCiphertextCount(bits), LweCiphertextCount(PARTS), SMALL.to_lwe_size(), lut.polynomial_count(),
+        LweCiphertextCount(bits), LweCiphertextCount(output_count), SMALL.to_lwe_size(), lut.polynomial_count(),
         LweSize(2049), G, N, levels, fft).unwrap().unaligned_bytes_required();
     scratch.resize(extract.max(pack));
     let mut stdin = io::stdin().lock();
     let mut stdout = io::stdout().lock();
     stdout.write_all(b"READY\n")?;
     stdout.flush()?;
-    let mut request = [0u8; 24];
+    let mut request = vec![0u8; bridge.as_ref().map_or(24, |key| key.input_key_lwe_dimension().to_lwe_size().0 * 8)];
     while stdin.read_exact(&mut request).is_ok() {
-        let seed = Seed(u128::from_le_bytes(request[..16].try_into().unwrap()));
-        let body = u64::from_le_bytes(request[16..].try_into().unwrap());
-        let compact = SeededLweCiphertextList::from_container(vec![body], LweSize(2049), CompressionSeed{seed}, modulus);
-        let expanded = compact.decompress_into_lwe_ciphertext_list();
+        let input = if let Some(key) = &bridge {
+            let source = LweCiphertext::from_container(read_words(&mut &request[..], request.len() / 8)?, modulus);
+            let mut switched = LweCiphertext::new(0u64, LweSize(2049), modulus);
+            keyswitch_lwe_ciphertext(key, &source, &mut switched);
+            switched
+        } else {
+            let seed = Seed(u128::from_le_bytes(request[..16].try_into().unwrap()));
+            let body = u64::from_le_bytes(request[16..].try_into().unwrap());
+            let compact = SeededLweCiphertextList::from_container(vec![body], LweSize(2049), CompressionSeed{seed}, modulus);
+            LweCiphertext::from_container(compact.decompress_into_lwe_ciphertext_list().into_container(), modulus)
+        };
         let mut address = LweCiphertextList::new(0u64, SMALL.to_lwe_size(), LweCiphertextCount(bits), modulus);
-        extract_bits_from_lwe_ciphertext_mem_optimized(&expanded.get(0), &mut address, &fourier, &ks,
+        extract_bits_from_lwe_ciphertext_mem_optimized(&input, &mut address, &fourier, &ks,
             DeltaLog(64 - bits), ExtractedBitsCount(bits), fft, scratch.stack());
-        let mut out = LweCiphertextList::new(0u64, LweSize(2049), LweCiphertextCount(PARTS), modulus);
+        let mut out = LweCiphertextList::new(0u64, LweSize(2049), LweCiphertextCount(output_count), modulus);
         circuit_bootstrap_boolean_vertical_packing_lwe_ciphertext_list_mem_optimized(
             &address, &mut out, &lut, &fourier, &pf, DecompositionBaseLog(5), levels, fft, scratch.stack());
         write_words(&mut stdout, out.as_ref())?;
@@ -117,8 +151,10 @@ fn main() -> io::Result<()> {
     let args: Vec<_> = env::args().collect();
     match args[1].as_str() {
         "setup" => setup(Path::new(&args[2])),
-        "serve" => serve(Path::new(&args[2]), Path::new(&args[3]), 16, ROWS),
-        "serve-score" => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20),
+        "serve" => serve(Path::new(&args[2]), Path::new(&args[3]), 16, ROWS, None, false),
+        "serve-score" => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, None, false),
+        "bridge-key" => bridge_key(Path::new(&args[2]), args[3].parse().unwrap()),
+        mode @ ("serve-bridge" | "serve-bridge-bits") => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, Some(Path::new(&args[4])), mode == "serve-bridge-bits"),
         command @ ("encrypt" | "encrypt-score" | "decrypt") => {
             let mut f = fs::File::open(&args[2])?;
             let key = LweSecretKey::from_container(read_words(&mut f, 2048)?);

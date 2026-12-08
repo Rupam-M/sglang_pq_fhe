@@ -14,12 +14,16 @@ image = (
     .apt_install("libgomp1", "libgfortran5")
     .pip_install("openfhe==1.6.1.1.24.4")
     .env({"OMP_NUM_THREADS": "2"})
-    .add_local_python_source("projection_model")
+    .add_local_python_source(
+        "projection_model", "score_bridge", "score_table", "score_return"
+    )
 )
 
 
-@app.function(image=image, cpu=4, memory=8192, timeout=900, volumes={"/tables": volume})
-def run(tight):
+@app.function(
+    image=image, cpu=4, memory=24576, timeout=900, volumes={"/tables": volume}
+)
+def run(tight, bridge=False, narrow=False, roundtrip=False):
     import numpy as np
     import openfhe as f
 
@@ -72,14 +76,32 @@ def run(tight):
         total = prod if total is None else cc.EvalAdd(total, prod)
         dot_seconds += perf_counter() - start
     start = perf_counter()
-    addr = cc.EvalAdd(cc.EvalMult(total, 2048.0), 524288.0)
+    span = 32.0 if narrow else 64.0
+    multiplier = (1 << 20) / (8 * span)
+    addr = cc.EvalAdd(cc.EvalMult(total, multiplier), 524288.0)
     ct = cc.EvalCKKStoFHEW(addr, 27)
     seconds = perf_counter() - start
-    actual = np.array([lwe.Decrypt(sk, item, modulus) for item in ct], dtype=int)
     expected = np.rint(
         524288
-        + 2048 * np.sum(q.astype(float) * (k1.astype(float) - k0.astype(float)), axis=1)
+        + multiplier
+        * np.sum(q.astype(float) * (k1.astype(float) - k0.astype(float)), axis=1)
     ).astype(int)
+    if bridge:
+        from score_bridge import evaluate
+
+        assert np.all((0 <= expected) & (expected < 1 << 20))
+        result = evaluate(
+            f,
+            sk,
+            ct,
+            Path("/tables") / REVISION / "block",
+            expected,
+            span=span,
+            roundtrip=roundtrip,
+        )
+        volume.commit()
+        return result
+    actual = np.array([lwe.Decrypt(sk, item, modulus) for item in ct], dtype=int)
     # Client-side readout to measure how address errors affect the tested activation.
     mismatches = 0
 
@@ -114,9 +136,22 @@ def run(tight):
 
 
 @app.local_entrypoint()
-def main(tight: bool = False):
-    result = run.remote(tight)
+def main(
+    tight: bool = False,
+    bridge: bool = False,
+    narrow: bool = False,
+    roundtrip: bool = False,
+):
+    if roundtrip:
+        bridge = narrow = True
+    if narrow and not bridge:
+        raise ValueError("narrow is a bridge test option")
+    result = run.remote(tight or bridge, bridge, narrow, roundtrip)
     name = "block_scheme_switch_tight.json" if tight else "block_scheme_switch.json"
+    if bridge:
+        name = "block_score_bridge_narrow.json" if narrow else "block_score_bridge.json"
+    if roundtrip:
+        name = "block_score_roundtrip.json"
     Path(__file__).with_name("results").joinpath(name).write_text(
         json.dumps(result, indent=2) + "\n"
     )
