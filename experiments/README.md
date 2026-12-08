@@ -8,6 +8,7 @@ We are testing whether encrypted inference can preserve model outputs and stay w
 | 2026-12-07 | [Embedding width and request size](#embedding-width-and-request-size) | Completed on CPU | At width 4,096, a single-token request used 6.30 MB for a 16-row table. |
 | 2026-12-07 | [Plaintext GPU baseline](#plaintext-gpu-baseline) | Canceled before allocation | Both RTX PRO 6000 requests ended without GPU timings. |
 | 2026-12-07 | [Compact token requests](#compact-token-requests) | Completed on CPU | A 16-token batch fit in one ciphertext. A separate one-use setup reduced the single-token online body to 17 bytes. |
+| 2026-12-07 | [Page load and overlapping selector preparation](#page-load-and-overlapping-selector-preparation) | Completed in Chrome and on Modal CPU | Background preparation reduced median exposed wait from 81 to 4 ms. First-session upload was 78.7 MB. |
 
 ## Private row selection and packing
 
@@ -61,6 +62,30 @@ For the one-use variant, the client privately chooses a uniform random row and u
 For one token the combined prior and online upload was 787,456 bytes, excluding reusable setup. HTTP, session routing, encryption in transit, and network time are outside these application-body measurements. The one-use lookup timer starts after provisioning. The tested layouts require the padded vocabulary size times the padded token count to fit the ciphertext slot count. A realistic vocabulary needs another layout or partitioning. First-visit readiness, a complete model request, and the 15 ms target remain unverified.
 
 Reproduce in the experiments directory with `MODAL_PROFILE=ai-team-core modal run modal_lookup.py --compact`. The first compact run measured the shared-selector layout before the one-use variant was added. [Initial compact run](https://modal.com/apps/ai-team-core/main/ap-7XKUBmuM6QRuBG9J4LSWPm)
+
+## Page load and overlapping selector preparation
+
+**First visit.** Five fresh Chrome profiles fetched the Gemma 4 E4B tokenizer, its config, and the browser runtime from localhost. Brotli quality 6 reduced the tokenizer from 32,156,872 to 4,588,424 bytes. From the start of the page script through the first encoding of “The capital of France is”, the median was 303 ms. All five runs returned the same six token IDs. An ideal 100 Mbit/s download of the compressed tokenizer alone takes 367 ms. This is a bandwidth estimate, separate from the local browser measurement.
+
+**Session setup.** A single native OpenFHE session used the union of rotation keys for the 16-token prompt layout and the one-token continuation layout. Key generation and serialization took 233 ms in one Modal CPU observation. The serialized context and rotation keys totaled 78,669,432 bytes, equivalent to 6.29 seconds of upload on an ideal 100 Mbit/s uplink. The browser tokenizer and native key setup ran in separate experiments. Browser key generation and a deployed page-to-server session remain unmeasured.
+
+**Continuation timing.** On two Modal CPUs we ran a 16-token synthetic prompt followed by three dependent single-token lookups at embedding width 4,096 with 16 vocabulary entries. A separate native process prepared each fresh selector. Real encryption, serialization, lookup and decryption ran locally, with simulated 100 Mbit/s upload delays for the prompt and prepaid bodies. The serial path began preparing after the preceding lookup completed. The overlapping path began when the preceding query was ready for evaluation. The runner alternated order over five measured pairs after warm-up.
+
+| Median | Serial | Overlapping |
+| --- | ---: | ---: |
+| Warm-session prompt lookup and verification | 497 ms | 496 ms |
+| Exposed wait for one prepared selector, including local import | 81 ms | 4 ms |
+| Prompt plus three dependent lookups | 1,085 ms | 851 ms |
+
+The prompt used 787,423 bytes. Each continuation used 787,695 bytes of preparation and a 17-byte online request body. Every checked coordinate matched after FP16 rounding. The benchmark derives each next row from the previous decrypted result to enforce dependency. Timings include local decoding and verification. They exclude model execution, network round-trip latency, result transmission, and cold setup. An application that sends immediately on first visit could still be waiting for session keys.
+
+Reproduce the CPU run from the experiments directory with `MODAL_PROFILE=ai-team-core modal run modal_lookup.py --overlap`. For the browser run, use the E4B config and tokenizer JSON (tokenizer SHA-256 `7b512484de7440c449024ae8686cb8dbab12f2cf59bb53aaa89760cd6d86320a`), compress the tokenizer with `brotli -q 6`, and pass the resulting file and the browser runtime from `@huggingface/tokenizers@0.2.0` to the harness:
+
+```sh
+python tokenizer_load.py --chrome /path/to/chrome --runtime /path/to/dist/tokenizers.mjs --config tokenizer_config.json --tokenizer tokenizer.json.br
+```
+
+[Raw timings](results/page_load_overlap.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-ba2EULX9ii6ZBTTtVImagv) · [Gemma assets](https://huggingface.co/google/gemma-4-E4B/tree/main)
 
 ## Reproduce the measurements
 

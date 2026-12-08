@@ -6,7 +6,7 @@ image = (modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu24.04", add_p
          .apt_install("libgomp1", "libgfortran5")
          .pip_install("openfhe==1.6.1.1.24.4", "cupy-cuda12x==13.6.0")
          .env({"OMP_NUM_THREADS": "1"})
-         .add_local_python_source("embedding_lookup", "packed_lookup", "compact_lookup"))
+         .add_local_python_source("embedding_lookup", "packed_lookup", "compact_lookup", "overlap_lookup"))
 
 
 @app.function(image=image, gpu="RTX-PRO-6000", cpu=2, timeout=180)
@@ -61,10 +61,18 @@ def measure_compact():
     }
 
 
+@app.function(image=image, cpu=2, timeout=300)
+def measure_overlap():
+    from overlap_lookup import benchmark
+    return benchmark()
+
+
 @app.local_entrypoint()
-def main(cpu_only: bool = False, compact: bool = False):
+def main(cpu_only: bool = False, compact: bool = False, overlap: bool = False):
     import json
-    if compact:
+    if overlap:
+        result = measure_overlap.remote()
+    elif compact:
         result = measure_compact.remote()
     else:
         result = measure_cpu.remote() if cpu_only else measure.remote()
