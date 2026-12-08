@@ -7,6 +7,7 @@ We are testing whether encrypted inference can preserve model outputs and stay w
 | 2026-12-07 | [Private row selection and packing](#private-row-selection-and-packing) | Completed on CPU | Packing reduced the 32-row query from 32 ciphertexts to one. |
 | 2026-12-07 | [Embedding width and request size](#embedding-width-and-request-size) | Completed on CPU | At width 4,096, a single-token request used 6.30 MB for a 16-row table. |
 | 2026-12-07 | [Plaintext GPU baseline](#plaintext-gpu-baseline) | Canceled before allocation | Both RTX PRO 6000 requests ended without GPU timings. |
+| 2026-12-07 | [Compact token requests](#compact-token-requests) | Completed on CPU | A 16-token batch fit in one ciphertext. A separate one-use setup reduced the single-token online body to 17 bytes. |
 
 ## Private row selection and packing
 
@@ -36,6 +37,30 @@ All sampled packed outputs again matched after FP16 rounding. At an assumed 1 Gb
 ## Plaintext GPU baseline
 
 The Modal runner requests one NVIDIA RTX PRO 6000 to time a plaintext row gather with CUDA events. OpenFHE lookup runs on CPU in this runner. The first GPU request was superseded, and the combined run was canceled after it remained unallocated. GPU baseline timing and encrypted GPU execution remain open. [First GPU request](https://modal.com/apps/ai-team-core/main/ap-LtYStCWpCaGCBS5hpoDjt1) · [Combined GPU request](https://modal.com/apps/ai-team-core/main/ap-NNcMajixJ0N7FqucKLtHcq)
+
+## Compact token requests
+
+Can a client send the same number of bytes for narrow and wide embeddings? We repeated the encrypted choice of row across CKKS slots and rearranged the public table into diagonals. The server rotates the choice and multiplies by each diagonal. Several token positions can share a single ciphertext. A five-trial CPU run compared both layouts on identical 16-row FP16 tables at widths 64 and 4,096. It also exercised padding, multiple output ciphertexts, and a separate preprocessing variant. [Implementation](compact_lookup.py) · [Full results](results/compact_lookup.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-nq51SRew6KBbmRnbv9BFL0)
+
+| Method | Rows × width | Tokens | Online upload, bytes | Prior upload per use, bytes | Server median, ms | Lookup median, ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Previous packing | 16 × 64 | 1 | 787,423 | 0 | 16.2 | 36.7 |
+| Previous packing | 16 × 4096 | 1 | 6,299,384 | 0 | 20.9 | 120.5 |
+| Shared selector | 16 × 64 | 1 | 787,423 | 0 | 127.0 | 148.3 |
+| Shared selector | 16 × 4096 | 1 | 787,423 | 0 | 127.4 | 148.8 |
+| Shared selector | 16 × 64 | 16 | 787,423 | 0 | 125.6 | 146.5 |
+| Shared selector | 16 × 4096 | 16 | 787,423 | 0 | 325.4 | 420.8 |
+| Shared selector | 13 × 65 | 3 | 787,423 | 0 | 115.9 | 136.9 |
+| One-use selector | 16 × 64 | 1 | 17 | 787,439 | 116.0 | 125.1 |
+| One-use selector | 16 × 4096 | 1 | 17 | 787,439 | 123.0 | 133.9 |
+
+The shared selector cut single-token upload eightfold at width 4,096. Batching 16 tokens reduced upload to 49,214 bytes per token. The wide batch produced 4,203,624 serialized output bytes, which a future server could retain as encrypted model input. All tested outputs matched after FP16 rounding. Extra rotations increased server evaluation time. Each tested compact configuration used 39,334,963 bytes of rotation keys and 629 bytes of context at setup. Different prompt layouts may require different rotation keys.
+
+For the one-use variant, the client privately chooses a uniform random row and uploads its encrypted selector and a fresh 16-byte handle before it knows the token. At lookup it sends the handle and a one-byte modular offset. The server consumes the handle and shifts the encrypted selector to the intended row. The private random row must be independent for every use. Reuse would expose differences between token IDs. This is a single-process experiment with fresh state per trial. A serving implementation would need session isolation and atomic one-use handling across retries and concurrent workers.
+
+For one token the combined prior and online upload was 787,456 bytes, excluding reusable setup. HTTP, session routing, encryption in transit, and network time are outside these application-body measurements. The one-use lookup timer starts after provisioning. The tested layouts require the padded vocabulary size times the padded token count to fit the ciphertext slot count. A realistic vocabulary needs another layout or partitioning. First-visit readiness, a complete model request, and the 15 ms target remain unverified.
+
+Reproduce in the experiments directory with `MODAL_PROFILE=ai-team-core modal run modal_lookup.py --compact`. The first compact run measured the shared-selector layout before the one-use variant was added. [Initial compact run](https://modal.com/apps/ai-team-core/main/ap-7XKUBmuM6QRuBG9J4LSWPm)
 
 ## Reproduce the measurements
 
