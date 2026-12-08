@@ -1,0 +1,106 @@
+[
+  {
+    "strategy": "direct",
+    "keys": 30,
+    "setup_bytes": 78669432,
+    "setup_ms": 286.0106899999999,
+    "shapes": [
+      {
+        "tokens": 1,
+        "openai_json_bytes": 70,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 135.09897700000016,
+        "median_lookup_ms": 158.94887999999963
+      },
+      {
+        "tokens": 16,
+        "openai_json_bytes": 160,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 599.4797350000001,
+        "median_lookup_ms": 692.7136760000003
+      }
+    ]
+  },
+  {
+    "strategy": "powers",
+    "keys": 8,
+    "setup_bytes": 20979800,
+    "setup_ms": 82.04934400000053,
+    "shapes": [
+      {
+        "tokens": 1,
+        "openai_json_bytes": 70,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 151.6219120000004,
+        "median_lookup_ms": 175.9873349999994
+      },
+      {
+        "tokens": 16,
+        "openai_json_bytes": 160,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 566.4635990000004,
+        "median_lookup_ms": 650.061945000001
+      }
+    ]
+  },
+  {
+    "strategy": "unit",
+    "keys": 2,
+    "setup_bytes": 5246264,
+    "setup_ms": 38.03487000000061,
+    "shapes": [
+      {
+        "tokens": 1,
+        "openai_json_bytes": 70,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 148.68736599999897,
+        "median_lookup_ms": 170.71890899999966
+      },
+      {
+        "tokens": 16,
+        "openai_json_bytes": 160,
+        "query_bytes": 787423,
+        "fhe_json_bytes": 1049967,
+        "fp16_mismatches": 0,
+        "median_server_ms": 599.3744270000026,
+        "median_lookup_ms": 689.3398899999994
+      }
+    ]
+  },
+  {
+    "strategy": "client",
+    "keys": 0,
+    "setup_bytes": 629,
+    "setup_ms": 17.405678999999452,
+    "shapes": [
+      {
+        "tokens": 1,
+        "openai_json_bytes": 70,
+        "query_bytes": 12598768,
+        "fhe_json_bytes": 16798512,
+        "fp16_mismatches": 0,
+        "median_server_ms": 172.43612200000058,
+        "median_lookup_ms": 406.47001099999966
+      },
+      {
+        "tokens": 16,
+        "openai_json_bytes": 160,
+        "query_bytes": 12598768,
+        "fhe_json_bytes": 16798512,
+        "fp16_mismatches": 0,
+        "median_server_ms": 682.023461,
+        "median_lookup_ms": 1013.9042509999996
+      }
+    ]
+  }
+]

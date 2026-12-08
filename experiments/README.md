@@ -9,6 +9,8 @@ We are testing whether encrypted inference can preserve model outputs and stay w
 | 2026-12-07 | [Plaintext GPU baseline](#plaintext-gpu-baseline) | Canceled before allocation | Both RTX PRO 6000 requests ended without GPU timings. |
 | 2026-12-07 | [Compact token requests](#compact-token-requests) | Completed on CPU | A 16-token batch fit in one ciphertext. A separate one-use setup reduced the single-token online body to 17 bytes. |
 | 2026-12-07 | [Page load and overlapping selector preparation](#page-load-and-overlapping-selector-preparation) | Completed in Chrome and on Modal CPU | Background preparation reduced median exposed wait from 81 to 4 ms. First-session upload was 78.7 MB. |
+| 2026-12-07 | [Rotation keys and request budgets](#rotation-keys-and-request-budgets) | Completed on Modal CPU | Two keys reduced setup to 5.25 MB. The JSON request still exceeded 1 MB. |
+| 2026-12-07 | [Seeded encrypted token transport and lookup](#seeded-encrypted-token-transport-and-lookup) | Completed on Modal CPU | One encrypted token ID fit a 155-byte JSON envelope. The separate private row lookup used 315 bytes and took 73 ms on a 16-row table. |
 
 ## Private row selection and packing
 
@@ -86,6 +88,47 @@ python tokenizer_load.py --chrome /path/to/chrome --runtime /path/to/dist/tokeni
 ```
 
 [Raw timings](results/page_load_overlap.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-ba2EULX9ii6ZBTTtVImagv) · [Gemma assets](https://huggingface.co/google/gemma-4-E4B/tree/main)
+
+## Rotation keys and request budgets
+
+A fixed synthetic workload used a 16-row, 4,096-coordinate embedding table and prompt lengths of one and 16. The plaintext reference is compact UTF-8 chat-completions JSON with model `lookup-test` and a single user message containing one or 16 copies of “hello”. Its serialized sizes were 70 and 160 bytes. The encrypted JSON carries a model, a session handle, and the base64-encoded ciphertexts. HTTP headers and TLS framing are excluded on both sides. These are request comparisons. Embedding outputs stay at the server in the proposed architecture.
+
+| Rotation strategy | Keys | Cold upload, bytes | Encrypted JSON per request, bytes | Warm lookup for 1 token, ms | Warm lookup for 16 tokens, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct rotations | 30 | 78,669,432 | 1,049,967 | 158.9 | 692.7 |
+| Compose powers of two | 8 | 20,979,800 | 1,049,967 | 176.0 | 650.1 |
+| Repeated unit shift per layout | 2 | 5,246,264 | 1,049,967 | 170.7 | 689.3 |
+| Client supplies rotated encryptions | 0 | 629 | 16,798,512 | 406.5 | 1,013.9 |
+
+The evaluator reuses intermediate rotations. Each of the first three strategies needs 15 rotation operations to produce the same set, with different dependency depths. Every tested FP16 coordinate matched. Medians cover five warm trials on CPU, including base64 and JSON encoding, decoding and client decryption. Cold upload counts context and rotation keys. With two keys, uploading setup alone takes at least 420 ms at an ideal 100 Mbit/s. Changing the key basis helps setup but leaves the ciphertext request size unchanged. The zero-key design shifts rotation work and bytes to the client.
+
+Run from the experiments directory with `MODAL_PROFILE=ai-team-core modal run modal_lookup.py --budget`. [Benchmark](request_budget.py) · [Raw results](results/request_budget.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-Nm5ctuBlpC7WA7yMMykEWj)
+
+### Research comparison
+
+Pirouette is directly relevant to an encrypted token ID. Table 7 reports a 36-byte online lookup for a database of 2²⁵ records, 1.2 GB of offline communication, and 14 seconds for its fully parallel run on 32 cores. Its compact fresh encryption motivates the seeded transport experiment below. Reconstructing an encrypted selection from an encrypted index is a separate, expensive operation. [Pirouette, PoPETs 2026](https://petsymposium.org/popets/2026/popets-2026-0045.pdf)
+
+YPIR moves database preparation to the server and eliminates offline client communication. Table 1 reports a 1.5 MB upload and 687 ms server time for a single-bit retrieval from an 8 GB database. InsPIRe reduces key-switching material and reports up to 50% lower online query communication than YPIR. These results concern retrieval on different workloads. A usable inference backend must also consume the encrypted output. [YPIR, USENIX Security 2024](https://www.usenix.org/system/files/usenixsecurity24-menon.pdf) · [InsPIRe, IEEE S&P 2026](https://eprint.iacr.org/2025/1352)
+
+## Seeded encrypted token transport and lookup
+
+TFHE-rs can send a public random seed and the remaining ciphertext coefficients. The server regenerates the omitted random mask from the seed. Each query uses fresh randomness. The client generates a local secret key. These experiments assume public, pre-agreed parameters and require zero per-client evaluation-key or selector uploads. The experiment exercises the seeded encryption idea from Pirouette. It implements two smaller tasks:
+
+* **Token transport** encodes an 18-bit token ID in one LWE plaintext per token, serializes, expands, and checks decryption. The verifier has the secret key. An inference server would still need a way to turn the encrypted ID into a private table selection.
+* **Private lookup** sends one encrypted selector for each of 16 vocabulary rows per token. The evaluator scans the public table, multiplies by the integer bit patterns of synthetic FP16 weights, and adds ciphertexts. Local verification decrypts the selected row and checks every bit pattern. The result represents FP16 encodings as encrypted integers. Using them in CKKS transformer arithmetic would require conversion.
+
+| Task | Tokens | Binary body | FHE JSON bytes | Plain chat JSON bytes | Client encode median | Local round trip median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ID transport | 1 | 64 B | 155 | 70 | 0.14 ms | 0.29 ms |
+| ID transport | 16 | 184 B | 315 | 160 | 2.21 ms | 4.41 ms |
+| Lookup, width 4,096 | 1 | 184 B | 315 | 70 | 2.21 ms | 73.07 ms |
+| Lookup, width 64 | 16 | 2,104 B | 2,875 | 160 | 35.24 ms | 82.88 ms |
+
+JSON sizes use the same compact envelope as the rotation experiments. They are derived exactly from the measured binary lengths, base64 encoding and envelope overhead. The plaintext examples have matched synthetic token counts. Timings cover the binary path in native Rust on Modal CPU with five measured trials after warm-up. They include encryption, binary serialization, expansion and correctness checks. Browser startup, JSON parsing, HTTP, TLS, model execution and GPU work are outside the timer. The one-token lookup used 67,141,632 bytes of encrypted intermediate coefficients. Upload size for its one-hot query grows linearly with vocabulary size. The previously tested 17-byte continuation still requires about 788 KB per token paid before Send.
+
+The seed reduces fresh client uploads substantially. These measurements leave a gap between delivering compact encrypted IDs and using them for inference over a realistic vocabulary. Security of a complete protocol, browser timing, cross-scheme conversion, end-to-end parity and the 15 ms added-latency goal remain open.
+
+The prototype uses TFHE-rs 1.4.3 core primitives, a native 64-bit modulus, a binary secret of dimension 2,048, and TUniform noise bound parameter 17. Dimension and noise are taken from the flattened GLWE key parameters in the library's v1.1 group-3, two-message-bit, two-carry-bit set. Run from the experiments directory with `MODAL_PROFILE=ai-team-core modal run seeded_modal.py`. [Rust benchmark](seeded/src/main.rs) · [Full samples](results/seeded_lookup.json) · [Modal run](https://modal.com/apps/ai-team-core/main/ap-3P2I5QP2M6TU6MKHEeUbRx) · [TFHE-rs seeded encryption](https://docs.rs/tfhe/1.4.3/tfhe/core_crypto/algorithms/lwe_encryption/fn.encrypt_seeded_lwe_ciphertext_list.html)
 
 ## Reproduce the measurements
 
