@@ -1,0 +1,86 @@
+{
+  "fixtures": [
+    {
+      "prompt": "Hello",
+      "ids": [
+        28,
+        339,
+        5248
+      ],
+      "text": ", I'm",
+      "ms": 1465.7652820000067
+    },
+    {
+      "prompt": "The",
+      "ids": [
+        808,
+        2775,
+        288
+      ],
+      "text": " first thing to",
+      "ms": 1824.2581039999948
+    },
+    {
+      "prompt": "Paris",
+      "ids": [
+        28,
+        216,
+        33
+      ],
+      "text": ", 1",
+      "ms": 1819.5143129999992
+    },
+    {
+      "prompt": "Hello",
+      "ids": [
+        28,
+        339,
+        5248
+      ],
+      "text": ", I'm",
+      "ms": 1812.9011959999984
+    },
+    {
+      "prompt": "The",
+      "ids": [
+        808,
+        2775,
+        288
+      ],
+      "text": " first thing to",
+      "ms": 1815.325783999995
+    },
+    {
+      "prompt": "Paris",
+      "ids": [
+        28,
+        216,
+        33
+      ],
+      "text": ", 1",
+      "ms": 1822.1821760000125
+    }
+  ],
+  "negative": {
+    "plaintext": 422,
+    "wrong_length": 422,
+    "other_session": 404,
+    "multi_token": "client rejected",
+    "closed_session": 404
+  },
+  "plain_off": {
+    "text": ", I'm",
+    "ms": 24.29370600000169
+  },
+  "plain_on": {
+    "text": ", I'm",
+    "ms": 27.913463999993837
+  },
+  "fresh_session_ms": 2018.6084279999932,
+  "setup_bytes": 394592256,
+  "online_body_bytes": 89,
+  "response_ciphertext_bytes": 196704,
+  "distinct_ciphertexts": 6,
+  "parallel_sessions": 2,
+  "replayed_request_matches": true
+}

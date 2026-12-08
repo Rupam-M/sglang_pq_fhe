@@ -190,3 +190,16 @@ python experiments/packed_lookup.py --rows 16 --width 4096 --trials 5
 ## Recording future experiments
 
 Add a dated index row and a section for each new question. Record the source revision, run link, command, hardware, model or synthetic input, baseline, trial count, and what the timer includes. Report accuracy alongside latency and payload size where relevant. For retries, keep the earlier result and link the new run. For blocked or canceled runs, record where execution stopped so the next contributor can resume.
+
+## Live SGLang integration
+
+The [integration plan](../INTEGRATION_PLAN.md) tracks each gate. Reproduce the named-model HTTP test from the repository root using a Modal environment configured for the ai-team-core workspace.
+
+```sh
+modal run experiments/generation_oracle.py
+modal run experiments/build_session.py
+modal run experiments/integration_http.py
+modal run experiments/online_transformer.py
+```
+
+The first two commands create the public continuation table, pinned client tokenizer and Linux evaluator on the shared Modal volume. The HTTP test launches ordinary SGLang and then the experimental server, uploads evaluation keys and exercises the client on loopback. The final command independently exercises online OpenFHE arithmetic on a small causal transformer.

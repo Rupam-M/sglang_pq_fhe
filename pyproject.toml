@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sglang-pq-fhe"
+version = "0.1.0a0"
+description = "Experimental encrypted inference integration for SGLang"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+
+[project.optional-dependencies]
+client = ["tokenizers>=0.21,<0.24"]
+server = ["sglang==0.5.6.post2"]
+
+[project.scripts]
+sglang-pq-fhe = "sglang_pq_fhe.launch:main"
+
+[tool.setuptools]
+packages = ["sglang_pq_fhe"]
