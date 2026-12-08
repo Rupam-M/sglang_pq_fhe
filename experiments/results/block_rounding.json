@@ -1,0 +1,80 @@
+[
+  {
+    "float": {
+      "mismatches": 52,
+      "max_abs": 0.0001220703125
+    },
+    "bf16_numerator": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_12": {
+      "mismatches": 128,
+      "max_abs": 0.0009765625
+    },
+    "score_bits_16": {
+      "mismatches": 42,
+      "max_abs": 0.000152587890625
+    },
+    "score_bits_20": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_24": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    }
+  },
+  {
+    "float": {
+      "mismatches": 114,
+      "max_abs": 0.00048828125
+    },
+    "bf16_numerator": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_12": {
+      "mismatches": 219,
+      "max_abs": 0.00048828125
+    },
+    "score_bits_16": {
+      "mismatches": 8,
+      "max_abs": 0.000244140625
+    },
+    "score_bits_20": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_24": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    }
+  },
+  {
+    "float": {
+      "mismatches": 111,
+      "max_abs": 0.0009765625
+    },
+    "bf16_numerator": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_12": {
+      "mismatches": 215,
+      "max_abs": 0.0009765625
+    },
+    "score_bits_16": {
+      "mismatches": 33,
+      "max_abs": 0.0009765625
+    },
+    "score_bits_20": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    },
+    "score_bits_24": {
+      "mismatches": 0,
+      "max_abs": 0.0
+    }
+  }
+]

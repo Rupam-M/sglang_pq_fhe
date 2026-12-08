@@ -1,0 +1,104 @@
+{
+  "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "polynomial_degree": 127,
+  "interval": [
+    -32,
+    32
+  ],
+  "ring": 65536,
+  "results": [
+    {
+      "fixture": 0,
+      "server_ms": 3097.302698,
+      "score_min": -2.6892237663269043,
+      "score_max": 7.865367889404297,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 1.0620283801276997e-06,
+        "rmse": 7.07823434157655e-08,
+        "bf16_mismatches": 1,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.000856058548116656,
+        "rmse": 6.678344890176616e-05,
+        "bf16_mismatches": 53,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.125,
+        "rmse": 0.006157431285828352,
+        "bf16_mismatches": 389,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.125,
+        "rmse": 0.006127001252025366,
+        "bf16_mismatches": 387,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 1,
+      "server_ms": 3014.430216999999,
+      "score_min": -2.657327651977539,
+      "score_max": 4.754213809967041,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 8.115961591670384e-07,
+        "rmse": 5.838356407705535e-08,
+        "bf16_mismatches": 0,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0008776747501269,
+        "rmse": 6.417424920346178e-05,
+        "bf16_mismatches": 114,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.125,
+        "rmse": 0.009200054220855236,
+        "bf16_mismatches": 414,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.125,
+        "rmse": 0.00929709430783987,
+        "bf16_mismatches": 454,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 2,
+      "server_ms": 2929.167198,
+      "score_min": -2.571005344390869,
+      "score_max": 0.1376260221004486,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 1.9914249049790556e-07,
+        "rmse": 2.8000882879151844e-08,
+        "bf16_mismatches": 1,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0005946543750097455,
+        "rmse": 4.495784757705995e-05,
+        "bf16_mismatches": 111,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.0625,
+        "rmse": 0.009890589863061905,
+        "bf16_mismatches": 376,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.0625,
+        "rmse": 0.009847558103501797,
+        "bf16_mismatches": 386,
+        "coordinates": 576
+      }
+    }
+  ]
+}

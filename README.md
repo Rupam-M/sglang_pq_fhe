@@ -27,3 +27,5 @@ from sglang_pq_fhe.client import Client
 with Client("http://127.0.0.1:30000", native, tokenizer_dir) as client:
     print(client.complete("Hello", max_tokens=3)["choices"][0]["text"])
 ```
+
+The [first-block experiments](experiments/README.md#online-smollm2-first-block-experiments) test encrypted attention and the full-width feed-forward layer on captured SmolLM2 activations. Replaying approximate attention changed generation on one of three prompts. Reproducing the SGLang kernel's BF16 rounding recovered the expected continuations on all three in a client-assisted test. The [integration plan](INTEGRATION_PLAN.md) records the timing, communication cost and remaining work to connect the operators.

@@ -1,0 +1,108 @@
+{
+  "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "method": "assisted",
+  "polynomial_degree": null,
+  "interval": [
+    -32,
+    32
+  ],
+  "ring": 65536,
+  "results": [
+    {
+      "fixture": 0,
+      "extra_ciphertext_bytes": 45096449,
+      "server_ms": 1645.4902110000003,
+      "score_min": -2.6892237663269043,
+      "score_max": 7.865367889404297,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 0.0001741405021260939,
+        "rmse": 1.1316749674896312e-05,
+        "bf16_mismatches": 52,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0008540297233083916,
+        "rmse": 6.631034096766035e-05,
+        "bf16_mismatches": 0,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.125,
+        "rmse": 0.006127001252025366,
+        "bf16_mismatches": 387,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.125,
+        "rmse": 0.006127001252025366,
+        "bf16_mismatches": 387,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 1,
+      "extra_ciphertext_bytes": 45096449,
+      "server_ms": 1436.6341450000002,
+      "score_min": -2.657327651977539,
+      "score_max": 4.754213809967041,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 0.0003003364304126205,
+        "rmse": 2.6711566140310307e-05,
+        "bf16_mismatches": 114,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0008793251929856694,
+        "rmse": 6.340774014580598e-05,
+        "bf16_mismatches": 0,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.125,
+        "rmse": 0.00929709430783987,
+        "bf16_mismatches": 454,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.125,
+        "rmse": 0.00929709430783987,
+        "bf16_mismatches": 454,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 2,
+      "extra_ciphertext_bytes": 45096449,
+      "server_ms": 1347.6692050000008,
+      "score_min": -2.571005344390869,
+      "score_max": 0.1376260221004486,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 0.0001650420493595206,
+        "rmse": 1.6123985109883466e-05,
+        "bf16_mismatches": 111,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.00046023935188116427,
+        "rmse": 4.240143738316242e-05,
+        "bf16_mismatches": 0,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 0.0625,
+        "rmse": 0.009847558103501797,
+        "bf16_mismatches": 386,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 0.0625,
+        "rmse": 0.009847558103501797,
+        "bf16_mismatches": 386,
+        "coordinates": 576
+      }
+    }
+  ]
+}

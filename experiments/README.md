@@ -203,3 +203,32 @@ modal run experiments/online_transformer.py
 ```
 
 The first two commands create the public continuation table, pinned client tokenizer and Linux evaluator on the shared Modal volume. The HTTP test launches ordinary SGLang and then the experimental server, uploads evaluation keys and exercises the client on loopback. The final command independently exercises online OpenFHE arithmetic on a small causal transformer.
+
+## Online SmolLM2 first-block experiments
+
+The [integration plan](../INTEGRATION_PLAN.md) records the pass and failure criteria. The public calibration prompts expose only synthetic test data. The capture and replay commands use the pinned SGLang GPU container. The OpenFHE experiments run on CPU. The replay replaces the second prompt position at a single module boundary, then SGLang computes all subsequent operations and decode steps normally.
+
+```sh
+modal run experiments/block_capture.py::main
+modal run experiments/block_attention.py --degree 63
+modal run experiments/block_attention.py --degree 127
+modal run experiments/block_capture.py::test_replay --degree 127
+modal run experiments/block_rounding.py
+modal run experiments/block_attention.py --assisted
+modal run experiments/block_capture.py::test_replay --assisted
+modal run experiments/block_mlp.py::test_mlp
+modal run experiments/block_capture.py::test_replay --mlp
+```
+
+The MLP starts from the recorded, normalized activation. Attention starts from post-RoPE queries and keys and projected values. These benchmarks isolate the two operators. The interactive control decrypts head scores on the client, applies the tested rounding convention and sends encrypted coefficients back. Its serialized byte count excludes protocol framing and its timing excludes network transfer.
+
+To reproduce the private score-lookup and integer-conversion tests, run the following after capturing the block. Both tests use all nine heads on the three captured prompts.
+
+```sh
+modal run experiments/build_session.py --score
+modal run experiments/block_score_lookup.py
+modal run experiments/block_scheme_switch.py
+modal run experiments/block_scheme_switch.py --tight
+```
+
+The lookup benchmark supplies an encrypted integer address directly. The conversion benchmark independently computes an encrypted address using OpenFHE's CKKS-to-FHEW scheme switch. Its readout decrypts the integer for verification. The two experiments use distinct ciphertext formats and keys.

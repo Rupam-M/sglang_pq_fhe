@@ -9,14 +9,14 @@ image = (modal.Image.from_registry("rust:1.91-bookworm", add_python="3.13")
 
 
 @app.function(image=image, volumes={"/tables": volume})
-def build():
+def build(score: bool = False):
     import shutil
-    target = Path("/tables/native/session-v1")
+    target = Path("/tables/native") / ("score-v1" if score else "session-v1")
     target.parent.mkdir(exist_ok=True)
     shutil.copy2("/bench/target/x86_64-unknown-linux-gnu/release/session", target)
     volume.commit()
 
 
 @app.local_entrypoint()
-def main():
-    build.remote()
+def main(score: bool = False):
+    build.remote(score)

@@ -1,0 +1,104 @@
+{
+  "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "polynomial_degree": 63,
+  "interval": [
+    -32,
+    32
+  ],
+  "ring": 65536,
+  "results": [
+    {
+      "fixture": 0,
+      "server_ms": 2745.4795169999998,
+      "score_min": -2.6892237663269043,
+      "score_max": 7.865367889404297,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 0.0006225770277052955,
+        "rmse": 3.938962848047404e-05,
+        "bf16_mismatches": 116,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0008021912922825947,
+        "rmse": 7.35154358944286e-05,
+        "bf16_mismatches": 145,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 9.1875,
+        "rmse": 0.7013958096504211,
+        "bf16_mismatches": 576,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 9.1875,
+        "rmse": 0.7016900181770325,
+        "bf16_mismatches": 576,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 1,
+      "server_ms": 2639.3019749999994,
+      "score_min": -2.657327651977539,
+      "score_max": 4.754213809967041,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 0.0004676161055101602,
+        "rmse": 3.365826028915469e-05,
+        "bf16_mismatches": 169,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0008501826200765228,
+        "rmse": 7.785672739027804e-05,
+        "bf16_mismatches": 189,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 6.5,
+        "rmse": 0.5633734464645386,
+        "bf16_mismatches": 575,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 6.5,
+        "rmse": 0.5634024739265442,
+        "bf16_mismatches": 574,
+        "coordinates": 576
+      }
+    },
+    {
+      "fixture": 2,
+      "server_ms": 2390.038001999999,
+      "score_min": -2.571005344390869,
+      "score_max": 0.1376260221004486,
+      "outside_domain": 0,
+      "attention_vs_float": {
+        "max_abs": 7.86285608266879e-05,
+        "rmse": 1.0466729898944846e-05,
+        "bf16_mismatches": 75,
+        "coordinates": 576
+      },
+      "attention_vs_sglang": {
+        "max_abs": 0.0005980981570580246,
+        "rmse": 4.76060012351173e-05,
+        "bf16_mismatches": 149,
+        "coordinates": 576
+      },
+      "block_plain_tail": {
+        "max_abs": 10.4375,
+        "rmse": 1.4970567226409912,
+        "bf16_mismatches": 575,
+        "coordinates": 576
+      },
+      "block_control": {
+        "max_abs": 10.4375,
+        "rmse": 1.4983612298965454,
+        "bf16_mismatches": 575,
+        "coordinates": 576
+      }
+    }
+  ]
+}

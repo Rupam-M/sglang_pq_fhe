@@ -1,0 +1,18 @@
+{
+  "fixture": 0,
+  "dimensions": [
+    576,
+    1536,
+    576
+  ],
+  "level": 11,
+  "gate_min": -4.336014270782471,
+  "gate_max": 3.1267552375793457,
+  "outside_domain": 0,
+  "ring": 65536,
+  "seconds": 155.585415885,
+  "rmse_sglang": 0.0030376988495780023,
+  "max_abs_sglang": 0.05419632435855348,
+  "max_abs_float": 0.00021072865542848263,
+  "control_max_abs_sglang": 0.053985595703125
+}
