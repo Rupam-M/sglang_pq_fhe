@@ -1,0 +1,13 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "left_bundle": "d64a8ec92efe2321adc734c68ef1a09596f204c9008aadafd1fe8ba85f47b478",
+  "right_bundle": "272ba25c3b683c801b08693568a5741b6b1ad75dff2ed04449d3cfb7cb39e969",
+  "input_token_ids_compared": 151665,
+  "identical_continuations": 129537,
+  "first_difference_by_output_position": [
+    14627,
+    3900,
+    3601
+  ]
+}

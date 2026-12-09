@@ -87,6 +87,8 @@ tar -xzf qwen25-05b.tar.gz
 sglang-pq-fhe-demo Hello --bundle ./qwen25-05b --json
 ```
 
+Choose the bundle for the plaintext **reference** you want to reproduce. The default Qwen download was compiled on the NVIDIA L4. The [RTX PRO 6000 reference bundle](https://github.com/Rupam-M/sglang_pq_fhe/releases/download/v0.2.0a0/qwen25-05b-rtx.tar.gz) uses the same checkpoint and tokenizer. Extract it and pass `--bundle ./qwen25-05b-rtx`. Either reference can run on a supported evaluation device. Live SGLang produced different three-token continuations for some inputs on these two GPUs. [Full-vocabulary comparison](experiments/results/qwen_deterministic_l4_vs_rtx.json)
+
 To build your own bundle, install the wheel with the server extra on a compatible SGLang host. Replace the model and revision with a text-generation checkpoint that SGLang can load. Choose engine options supported by your hardware. This example uses NVIDIA Triton:
 
 ```sh
@@ -95,6 +97,8 @@ sglang-pq-fhe-prepare --model Qwen/Qwen2.5-0.5B \
   --engine-options '{"attention_backend":"triton","dtype":"bfloat16","disable_cuda_graph":true,"disable_radix_cache":true,"enable_deterministic_inference":true}'
 sglang-pq-fhe-demo Hello --bundle ./compiled-qwen --json
 ```
+
+When preparing or serving the RTX deterministic reference with SGLang 0.5.6.post2, set `SGLANG_BATCH_INVARIANT_OPS_ENABLE_MM_DEEPGEMM=0` in the SGLang process environment.
 
 To attach the bundle to SGLang, launch the matching checkpoint and revision with `--enable-fhe --fhe-table-dir ./compiled-qwen`. On the client, pass both `--bundle ./compiled-qwen` and `--url http://127.0.0.1:30000`. The client checks the bundle fingerprint before uploading keys. Compilation requires a Hugging Face fast tokenizer with token IDs below 1,048,576, available checkpoint weights, and SGLang support for batched token-ID input and output log probabilities. Larger vocabularies require more memory and lookup time. The public Qwen table uses deterministic SGLang generation. For comparisons with live generation, use the same revision, engine settings and deterministic mode. Batch settings can change a greedy output token.
 

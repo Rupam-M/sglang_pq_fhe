@@ -93,3 +93,18 @@ The cross-library attention experiment resolves the representation gap for this 
 31. Rebuilt Qwen on L4 with deterministic SGLang. CUDA lookup and Metal lookup recovered identical public rows across the three prompts. Independent L4 generation agreed on all nine tokens. Live deterministic RTX PRO 6000 generation agreed on eight of nine tokens, with a difference at the last Paris token. The pinned RTX runtime required deterministic Triton matmul because its DeepGEMM implementation rejected the architecture. Test a bundle prepared and consumed on the same RTX configuration. [Device and accuracy results](experiments/README.md#portable-encrypted-lookup)
 
 32. Packaged native Linux x86-64 and macOS arm64 wheels with Rust dependency notices. The clean Linux installation passed two encrypted CPU completion checks with networking disabled and rejected a multi-token request. The macOS wheel returned the deterministic Qwen Paris row on Metal from outside the checkout. [Linux packaging run](https://modal.com/apps/ai-team-core/main/ap-TpQUEqBUVN4bmaA2x8JUm8)
+
+33. Compared all valid input rows of the deterministic and ordinary batched L4 references. Changing preparation settings changed at least one visible continuation token on 22,128 of 151,665 inputs, including 14,627 differences at the first token. Fix the checkpoint, hardware and generation settings when defining the accuracy reference. [Full vocabulary comparison](experiments/results/qwen_l4_batched_vs_deterministic.json)
+
+34. Published v0.2.0a0 on GitHub. Built the checked-in Dockerfile from the public release URL, downloaded and checksum-verified the Qwen asset, then disabled outbound networking. SmolLM2 Hello returned [28, 339, 5248] and Qwen Paris returned [11, 220, 16] from separate sessions. [Public Dockerfile run](https://modal.com/apps/ai-team-core/main/ap-5eXMPqr3McSy1y2wTDvR59)
+
+35. Prepared a second deterministic Qwen bundle on the RTX PRO 6000 and uploaded it with its own checksum. It recovered all nine output tokens from independent RTX SGLang generations for Hello, Paris and Broker. The two deterministic plaintext tables differed on 12,532 of 151,665 inputs. A chosen reference can serve multiple evaluation devices. Matching each device's native SGLang behavior can require a different reference. [RTX run](experiments/results/portability_rtx-pro-6000_det_cuda_rtx_reference.json) · [Full comparison](experiments/results/qwen_deterministic_l4_vs_rtx.json)
+
+### Acceptance criteria for extending coverage
+
+| Target | Evidence needed |
+| --- | --- |
+| Another checkpoint for bounded completion | Compile every valid token ID with a pinned model revision and tokenizer. Compare decrypted continuations against the bundle and independent live generations from the claimed reference configuration. Record EOS and high-ID cases. |
+| Another accelerator | Run the arithmetic check and end-to-end encrypted requests on physical hardware. Record client platform, device backend, ciphertext sizes, request times and exact output IDs. Keep that backend unverified until a run succeeds. |
+| Arbitrary private prompts | Execute a complete model forward pass on ciphertexts, including normalization, attention, activation and the output head, then demonstrate a second decode step using encrypted KV state. A table contains one-token contexts only. |
+| Accuracy and latency parity | Specify the plaintext reference configuration. Compare output tokens across a published corpus and measure cold and warm requests against that configuration, including client crypto, setup, transfer and decryption. |
