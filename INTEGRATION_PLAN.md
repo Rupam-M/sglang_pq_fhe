@@ -77,3 +77,5 @@ The current numerical fixture uses approximate nonlinearities and a two-token vo
 The cross-library attention experiment resolves the representation gap for this two-position first-layer fixture. The live service still uses its bounded table. Extending the connected circuit to encrypted projections, normalization, the MLP, longer contexts and KV decoding remains open, as does the 15 ms latency target.
 
 24. Replayed the decrypted final output of the connected encrypted attention circuit at the second prompt position in the actual checkpoint. All nine generated continuation tokens matched across the three fixtures. Subsequent SGLang layers and decode steps ran in plaintext. [Round-trip replay](experiments/results/block_replay_roundtrip.json)
+
+25. Built a Linux x86-64 wheel for the bounded service and tested the installed CLI in a clean Python environment without network access at inference time. The wheel contains the known-answer table, tokenizer, native executable and its dependencies' notices. Users can run the local demo or connect their client to an SGLang server using the same public assets. [Quickstart](README.md#run-a-private-completion)

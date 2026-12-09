@@ -56,16 +56,20 @@ class Client:
             raise
         return self
 
+    def token_id(self, text):
+        ids = self.tokenizer.encode(text, add_special_tokens=False).ids
+        if len(ids) != 1 or not 0 <= ids[0] < ROWS:
+            raise ValueError("this table supports exactly one input token")
+        return ids[0]
+
     def complete(self, text, max_tokens=STEPS):
         if self.session is None:
             raise RuntimeError("open a client session first")
         if not isinstance(text, str) or type(max_tokens) is not int or not 1 <= max_tokens <= STEPS:
             raise ValueError("expected a text prompt and one to three output tokens")
-        ids = self.tokenizer.encode(text, add_special_tokens=False).ids
-        if len(ids) != 1 or not 0 <= ids[0] < ROWS:
-            raise ValueError("this table supports exactly one input token")
+        token_id = self.token_id(text)
         secret = str(Path(self.keys.name) / "secret.bin")
-        query = subprocess.check_output([self.native, "encrypt", secret], input=json.dumps(ids[0]).encode())
+        query = subprocess.check_output([self.native, "encrypt", secret], input=json.dumps(token_id).encode())
         if len(query) != REQUEST_BYTES:
             raise ValueError("invalid native client output")
         body = json.dumps({"session": self.session, "query": base64.b64encode(query).decode()},

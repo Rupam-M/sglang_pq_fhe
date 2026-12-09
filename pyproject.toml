@@ -5,16 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sglang-pq-fhe"
 version = "0.1.0a0"
+readme = "README.md"
 description = "Experimental encrypted inference integration for SGLang"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 
 [project.optional-dependencies]
+demo = ["fastapi>=0.110,<1", "uvicorn>=0.29,<1", "tokenizers>=0.21,<0.24"]
 client = ["tokenizers>=0.21,<0.24"]
 server = ["sglang==0.5.6.post2"]
 
 [project.scripts]
+sglang-pq-fhe-demo = "sglang_pq_fhe.demo:main"
 sglang-pq-fhe = "sglang_pq_fhe.launch:main"
 
 [tool.setuptools]
 packages = ["sglang_pq_fhe"]
+
+[tool.setuptools.package-data]
+sglang_pq_fhe = ["data/*.json", "data/*.u16", "data/*.md", "data/client_tokenizer/*.json"]

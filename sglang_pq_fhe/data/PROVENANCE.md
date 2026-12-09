@@ -1,0 +1,3 @@
+The tokenizer was saved with Hugging Face Transformers from HuggingFaceTB/SmolLM2-135M, revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2. The upstream model card declares Apache-2.0. [Checkpoint and license declaration](https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2)
+
+The project generated greedy3.u16 by asking that checkpoint for three greedy continuation tokens for every single-token input. greedy3.json records the generation settings through the linked experiment, the table dimensions, checksum and verification fixtures. [Generation script](https://github.com/Rupam-M/sglang_pq_fhe/blob/f66255f/experiments/generation_oracle.py)

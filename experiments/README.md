@@ -251,3 +251,16 @@ modal run experiments/block_capture.py::test_replay --roundtrip
 ```
 
 The round-trip experiment uses the fixed [−16,16) score grid. The client generates an independent CKKS output key and encrypts the captured value tensors under it. Rust emits encrypted coefficient bits. OpenFHE packs these bits, reconstructs the weights and computes the weighted sum. The measurement client decrypts the resulting attention outputs for comparison and replay.
+
+## Packaged demo acceptance
+
+The Linux x86-64 v0.1.0a0 release packages the table, tokenizer and static native worker. A clean Python 3.12 container installed the wheel with its demo extra. With outbound networking disabled, the CLI returned [28, 339, 5248] for Hello and [28] for Paris with one output token. A multi-token prompt exited unsuccessfully before session setup. [CPU acceptance run](https://modal.com/apps/ai-team-core/main/ap-YE8su331QIdETInf93IxGM)
+
+To rebuild the Linux wheel on x86-64 Linux using Rust 1.91, Python with the wheel module, and uv:
+
+```sh
+RUSTFLAGS='-C target-feature=+crt-static' cargo build --locked --release --manifest-path experiments/seeded/Cargo.toml --target x86_64-unknown-linux-gnu --bin session
+python scripts/native_notices.py > /tmp/sglang-native-notices.txt
+uv build --wheel
+python scripts/bundle_linux_wheel.py dist/*-any.whl experiments/seeded/target/x86_64-unknown-linux-gnu/release/session /tmp/sglang-native-notices.txt
+```

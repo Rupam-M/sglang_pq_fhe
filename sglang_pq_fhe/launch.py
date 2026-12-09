@@ -12,8 +12,9 @@ def main():
         return
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--enable-fhe", action="store_true")
-    parser.add_argument("--fhe-native", required=True)
-    parser.add_argument("--fhe-table-dir", required=True)
+    from .artifacts import DATA, native_path
+    parser.add_argument("--fhe-native")
+    parser.add_argument("--fhe-table-dir", default=DATA)
     options, upstream = parser.parse_known_args()
     from sglang.srt.server_args import prepare_server_args
     from sglang.srt.entrypoints.http_server import app, launch_server
@@ -28,7 +29,11 @@ def main():
     pinned_snapshot = Path(args.model_path).name == REVISION and Path(args.model_path).is_dir()
     if not (pinned_id or pinned_snapshot):
         parser.error("the FHE table requires the pinned SmolLM2-135M revision")
-    register(app, str(Path(options.fhe_native).resolve()), options.fhe_table_dir)
+    try:
+        native = native_path(options.fhe_native)
+    except ValueError as exc:
+        parser.error(str(exc))
+    register(app, str(native), options.fhe_table_dir)
     try:
         launch_server(args)
     finally:
