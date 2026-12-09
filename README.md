@@ -36,7 +36,8 @@ On a compatible CUDA host, install the release wheel above with `[server,client]
 
 ```sh
 sglang-pq-fhe --enable-fhe --model-path HuggingFaceTB/SmolLM2-135M \
-  --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 --host 127.0.0.1
+  --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 --host 127.0.0.1 \
+  --attention-backend triton --dtype bfloat16 --disable-cuda-graph
 ```
 
 In a second terminal using that environment:
