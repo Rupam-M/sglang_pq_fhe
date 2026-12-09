@@ -15,5 +15,5 @@ def native_path(override=None):
         if not candidate.is_file():
             candidate = Path(shutil.which("sglang-fhe-native") or candidate)
     if not candidate.is_file() or not os.access(candidate, os.X_OK):
-        raise ValueError("Native worker missing. Install the Linux release wheel or supply --native PATH.")
+        raise ValueError("Native worker missing. Install the release wheel for your platform or supply --native PATH.")
     return candidate

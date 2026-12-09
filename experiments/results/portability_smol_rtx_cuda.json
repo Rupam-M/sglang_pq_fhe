@@ -1,0 +1,36 @@
+{
+  "model": "HuggingFaceTB/SmolLM2-135M",
+  "device": "cuda",
+  "selector_bytes": 394752,
+  "evaluation_key_bytes": 0,
+  "results": [
+    {
+      "prompt": "Hello",
+      "ids": [
+        28,
+        339,
+        5248
+      ],
+      "seconds": 10.282654521000001
+    },
+    {
+      "prompt": "The",
+      "ids": [
+        808,
+        2775,
+        288
+      ],
+      "seconds": 10.115903575
+    },
+    {
+      "prompt": "Paris",
+      "ids": [
+        28,
+        216,
+        33
+      ],
+      "seconds": 10.101954107000001
+    }
+  ],
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition"
+}

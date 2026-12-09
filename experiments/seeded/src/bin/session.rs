@@ -8,7 +8,6 @@ const G: GlweSize = GlweSize(2);
 const ROWS: usize = 49152;
 
 const WORDS: usize = 3;
-const PARTS: usize = WORDS * 4;
 const BSK: usize = 769 * 2 * 4 * 2048;
 const PFKS: usize = 2 * 2049 * 2 * 2 * 2048;
 const KSK: usize = 2048 * 2 * 770;
@@ -72,7 +71,14 @@ fn bridge_key(dir: &Path, dimension: usize) -> io::Result<()> {
     write_words(&mut fs::File::create_new(dir.join("bridge.bin"))?, key.as_ref())
 }
 
-fn serve(keys: &Path, table: &Path, bits: usize, rows: usize, bridge: Option<&Path>, bit_output: bool) -> io::Result<()> {
+fn model_geometry(arg: &str) -> (usize, usize) {
+    let rows: usize = arg.parse().expect("expected a vocabulary size");
+    assert!((1..=1 << 20).contains(&rows));
+    let bits = rows.next_power_of_two().trailing_zeros().max(11) as usize;
+    (bits, rows)
+}
+
+fn serve(keys: &Path, table: &Path, bits: usize, rows: usize, bridge: Option<&Path>, bit_output: bool, model: bool) -> io::Result<()> {
     let modulus = CiphertextModulus::new_native();
     let mut file = fs::File::open(keys)?;
     assert_eq!(file.metadata()?.len(), ((BSK+PFKS+KSK)*8) as u64);
@@ -94,14 +100,16 @@ fn serve(keys: &Path, table: &Path, bits: usize, rows: usize, bridge: Option<&Pa
     } else { None };
     let domain = 1usize << bits;
     let bytes = fs::read(table)?;
-    assert_eq!(bytes.len(), rows * WORDS * 2);
+    let stride = if model { 4 } else { 2 };
+    assert_eq!(bytes.len(), rows * WORDS * stride);
     let chunk_bits = if bit_output { 1 } else { 4 };
-    let chunks = 16 / chunk_bits;
+    let chunks = if model { bits.div_ceil(4) } else { 16 / chunk_bits };
     let output_count = WORDS * chunks;
     let shift = if bit_output { 62 } else { 60 };
     let mut values = vec![0u64; domain * output_count];
-    for (i, b) in bytes.chunks_exact(2).enumerate() {
-        let word = u16::from_le_bytes(b.try_into().unwrap());
+    for (i, b) in bytes.chunks_exact(stride).enumerate() {
+        let word = if model { u32::from_le_bytes(b.try_into().unwrap()) } else { u16::from_le_bytes(b.try_into().unwrap()) as u32 };
+        assert!(!model || word < rows as u32);
         for n in 0..chunks {
             let digit = (word >> (chunk_bits * n)) & ((1 << chunk_bits) - 1);
             values[((i % WORDS) * chunks + n) * domain + i / WORDS] = u64::from(digit) << shift;
@@ -147,20 +155,29 @@ fn serve(keys: &Path, table: &Path, bits: usize, rows: usize, bridge: Option<&Pa
     Ok(())
 }
 
+include!("linear_ops.inc");
+
 fn main() -> io::Result<()> {
     let args: Vec<_> = env::args().collect();
     match args[1].as_str() {
+        "linear-key" => linear_key(Path::new(&args[2])),
+        "linear-encrypt" => linear_encrypt(Path::new(&args[2]), model_geometry(&args[3]).1),
+        "linear-expand" => linear_expand(model_geometry(&args[2]).1),
         "setup" => setup(Path::new(&args[2])),
-        "serve" => serve(Path::new(&args[2]), Path::new(&args[3]), 16, ROWS, None, false),
-        "serve-score" => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, None, false),
+        "serve" => serve(Path::new(&args[2]), Path::new(&args[3]), 16, ROWS, None, false, false),
+        "serve-model" => {
+            let (bits, rows) = model_geometry(&args[4]);
+            serve(Path::new(&args[2]), Path::new(&args[3]), bits, rows, None, false, true)
+        }
+        "serve-score" => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, None, false, false),
         "bridge-key" => bridge_key(Path::new(&args[2]), args[3].parse().unwrap()),
-        mode @ ("serve-bridge" | "serve-bridge-bits") => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, Some(Path::new(&args[4])), mode == "serve-bridge-bits"),
-        command @ ("encrypt" | "encrypt-score" | "decrypt") => {
+        mode @ ("serve-bridge" | "serve-bridge-bits") => serve(Path::new(&args[2]), Path::new(&args[3]), 20, 1 << 20, Some(Path::new(&args[4])), mode == "serve-bridge-bits", false),
+        command @ ("encrypt" | "encrypt-score" | "encrypt-model" | "decrypt-model" | "decrypt") => {
             let mut f = fs::File::open(&args[2])?;
             let key = LweSecretKey::from_container(read_words(&mut f, 2048)?);
             let modulus = CiphertextModulus::new_native();
-            if command != "decrypt" {
-                let (bits, limit) = if command == "encrypt-score" { (20, 1 << 20) } else { (16, ROWS) };
+            if command.starts_with("encrypt") {
+                let (bits, limit) = if command == "encrypt-model" { model_geometry(&args[3]) } else if command == "encrypt-score" { (20, 1 << 20) } else { (16, ROWS) };
                 let id: u64 = serde_json::from_reader(io::stdin())?;
                 assert!(id < limit as u64);
                 let mut seed = new_seeder();
@@ -171,12 +188,13 @@ fn main() -> io::Result<()> {
                 io::stdout().write_all(&ct.compression_seed().seed.0.to_le_bytes())?;
                 write_words(&mut io::stdout(), ct.as_ref())
             } else {
-                let data = read_words(&mut io::stdin(), 2049 * PARTS)?;
-                let mut words = [0u16; WORDS];
+                let chunks = if command == "decrypt-model" { model_geometry(&args[3]).0.div_ceil(4) } else { 4 };
+                let data = read_words(&mut io::stdin(), 2049 * WORDS * chunks)?;
+                let mut words = [0u32; WORDS];
                 for (i, chunk) in data.chunks_exact(2049).enumerate() {
                     let ct = LweCiphertext::from_container(chunk, modulus);
                     let v = decrypt_lwe_ciphertext(&key, &ct).0.wrapping_add(1 << 59) >> 60;
-                    words[i/4] |= (v as u16) << (4*(i%4));
+                    words[i/chunks] |= (v as u32) << (4*(i%chunks));
                 }
                 println!("{}",serde_json::to_string(&words)?);
                 Ok(())

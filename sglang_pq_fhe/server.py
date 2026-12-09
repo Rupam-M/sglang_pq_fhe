@@ -2,7 +2,6 @@
 import asyncio
 import base64
 import binascii
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,13 +13,15 @@ import threading
 
 from fastapi import HTTPException, Request, Response
 
-from .protocol import EVALUATION_BYTES, MODEL, PROTOCOL, REQUEST_BYTES, RESPONSE_BYTES, REVISION, ROWS, STEPS
+from .bundle import read_bundle
+from .protocol import EVALUATION_BYTES, REQUEST_BYTES, STEPS
 
 
 class Evaluator:
-    def __init__(self, binary, key_path, table_path):
+    def __init__(self, binary, key_path, bundle):
         self.lock = threading.Lock()
-        self.proc = subprocess.Popen([binary, "serve", key_path, table_path], stdin=subprocess.PIPE,
+        self.response_bytes = bundle.response_bytes
+        self.proc = subprocess.Popen([binary, *bundle.native_args("serve"), key_path, bundle.table, *bundle.native_tail()], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, start_new_session=True)
         try:
             if self.proc.stdout.readline() != b"READY\n":
@@ -35,8 +36,8 @@ class Evaluator:
                 raise RuntimeError("session evaluator stopped")
             self.proc.stdin.write(query)
             self.proc.stdin.flush()
-            result = self.proc.stdout.read(RESPONSE_BYTES)
-            if len(result) != RESPONSE_BYTES:
+            result = self.proc.stdout.read(self.response_bytes)
+            if len(result) != self.response_bytes:
                 raise RuntimeError("incomplete evaluator output")
             return result
 
@@ -48,32 +49,41 @@ class Evaluator:
             self.proc.stdout.close()
 
 
-def register(app, binary, directory):
-    table = Path(directory) / "greedy3.u16"
-    meta = json.loads((Path(directory) / "greedy3.json").read_text())
-    if (meta["model"], meta["revision"], meta["rows"], meta["width"]) != (MODEL, REVISION, ROWS, STEPS):
-        raise ValueError("unexpected model or table geometry")
-    if table.stat().st_size != ROWS * STEPS * 2 or hashlib.sha256(table.read_bytes()).hexdigest() != meta["sha256"]:
-        raise ValueError("invalid generation table")
+def register(app, binary, directory, device=None):
+    bundle = read_bundle(directory, verify_table=True)
     if not os.access(binary, os.X_OK):
         raise ValueError("native evaluator must be executable")
+    from .linear import LinearEvaluator, MODE, query_bytes
+    linear = LinearEvaluator(binary, bundle, device) if device else None
+    request_bytes = query_bytes(bundle.rows) if linear else REQUEST_BYTES
+    session_bytes = 0 if linear else EVALUATION_BYTES
     sessions = {}
     pending = 0
 
     @app.get("/v1/fhe/capabilities")
     async def capabilities():
-        return {"protocol": PROTOCOL, "model": MODEL, "revision": REVISION, "prompt_tokens": 1,
-                "max_tokens": STEPS, "sampling": "greedy", "session_bytes": EVALUATION_BYTES}
+        return {"protocol": bundle.protocol, "bundle_id": bundle.fingerprint, "model": bundle.model, "revision": bundle.revision, "prompt_tokens": 1,
+                "max_tokens": STEPS, "sampling": "greedy", "session_bytes": session_bytes, "evaluation": MODE if linear else "tfhe-lookup",
+                "evaluation_device": str(linear.device) if linear else "cpu", "query_bytes": request_bytes}
 
     @app.post("/v1/fhe/sessions", status_code=201)
     async def create(request: Request):
         nonlocal pending
         if request.headers.get("content-type") != "application/octet-stream":
             raise HTTPException(415, "expected binary evaluation material")
-        if request.headers.get("content-length") != str(EVALUATION_BYTES):
+        if request.headers.get("content-length") != str(session_bytes):
             raise HTTPException(422, "incorrect evaluation key size")
         if pending + len(sessions) >= 2:
             raise HTTPException(429, "session capacity reached")
+        if linear:
+            async for chunk in request.stream():
+                if chunk:
+                    raise HTTPException(422, "expected an empty registration")
+            if len(sessions) >= 2:
+                raise HTTPException(429, "session capacity reached")
+            session = secrets.token_urlsafe(24)
+            sessions[session] = linear
+            return {"session": session, "protocol": bundle.protocol}
         pending += 1
         folder = Path(tempfile.mkdtemp())
         try:
@@ -87,10 +97,10 @@ def register(app, binary, directory):
                     out.write(chunk)
             if size != EVALUATION_BYTES:
                 raise HTTPException(422, "incomplete evaluation key")
-            worker = await asyncio.to_thread(Evaluator, binary, path, table)
+            worker = await asyncio.to_thread(Evaluator, binary, path, bundle)
             session = secrets.token_urlsafe(24)
             sessions[session] = worker
-            return {"session": session, "protocol": PROTOCOL}
+            return {"session": session, "protocol": bundle.protocol}
         finally:
             pending -= 1
             shutil.rmtree(folder)
@@ -107,7 +117,7 @@ def register(app, binary, directory):
     async def complete(request: Request):
         raw = bytearray()
         async for chunk in request.stream():
-            if len(raw) + len(chunk) > 1024:
+            if len(raw) + len(chunk) > 1024 + 4*((request_bytes+2)//3):
                 raise HTTPException(413, "request too large")
             raw.extend(chunk)
         try:
@@ -117,7 +127,7 @@ def register(app, binary, directory):
             if not isinstance(body["session"], str) or not isinstance(body["query"], str):
                 raise ValueError
             query = base64.b64decode(body["query"], validate=True)
-            if len(query) != REQUEST_BYTES:
+            if len(query) != request_bytes:
                 raise ValueError
         except (ValueError, TypeError, UnicodeError, binascii.Error):
             raise HTTPException(422, "expected a session and a fixed-size encrypted query")
@@ -128,7 +138,7 @@ def register(app, binary, directory):
             result = await asyncio.to_thread(worker.evaluate, query)
         except (RuntimeError, OSError):
             raise HTTPException(503, "session evaluator unavailable")
-        return {"protocol": PROTOCOL, "result": base64.b64encode(result).decode("ascii")}
+        return {"protocol": bundle.protocol, "result": base64.b64encode(result).decode("ascii")}
 
     # SGLang installs a custom ASGI lifespan; native children also exit on pipe EOF.
     return capabilities

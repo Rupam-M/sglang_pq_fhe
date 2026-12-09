@@ -1,0 +1,58 @@
+{
+  "gpu": "NVIDIA L4",
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "rows": 151665,
+  "request_ciphertext_bytes": 24,
+  "response_ciphertext_bytes": 245880,
+  "results": [
+    {
+      "input_id": 9707,
+      "prompt": "Hello",
+      "encrypted": [
+        11,
+        358,
+        1079
+      ],
+      "live": [
+        11,
+        358,
+        1079
+      ],
+      "match": true,
+      "seconds": 2.4820973670000086
+    },
+    {
+      "input_id": 59604,
+      "prompt": "Paris",
+      "encrypted": [
+        11,
+        220,
+        17
+      ],
+      "live": [
+        11,
+        220,
+        16
+      ],
+      "match": false,
+      "seconds": 2.4569997400000005
+    },
+    {
+      "input_id": 65545,
+      "prompt": "Broker",
+      "encrypted": [
+        486,
+        65545,
+        2741
+      ],
+      "live": [
+        486,
+        65545,
+        2741
+      ],
+      "match": true,
+      "seconds": 2.485874272999993
+    }
+  ]
+}

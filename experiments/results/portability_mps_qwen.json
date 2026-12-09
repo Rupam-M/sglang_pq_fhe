@@ -1,0 +1,35 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "device": "mps",
+  "selector_bytes": 1218072,
+  "evaluation_key_bytes": 0,
+  "results": [
+    {
+      "prompt": "Hello",
+      "ids": [
+        11,
+        358,
+        1079
+      ],
+      "seconds": 14.502738334005699
+    },
+    {
+      "prompt": "Paris",
+      "ids": [
+        11,
+        220,
+        16
+      ],
+      "seconds": 14.253412707999814
+    },
+    {
+      "prompt": "Broker",
+      "ids": [
+        486,
+        65545,
+        2741
+      ],
+      "seconds": 14.143511583009968
+    }
+  ]
+}

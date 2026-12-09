@@ -1,0 +1,35 @@
+{
+  "model": "HuggingFaceTB/SmolLM2-135M",
+  "device": "mps",
+  "selector_bytes": 394752,
+  "evaluation_key_bytes": 0,
+  "results": [
+    {
+      "prompt": "Hello",
+      "ids": [
+        28,
+        339,
+        5248
+      ],
+      "seconds": 4.80378383299103
+    },
+    {
+      "prompt": "The",
+      "ids": [
+        808,
+        2775,
+        288
+      ],
+      "seconds": 4.6455537090078
+    },
+    {
+      "prompt": "Paris",
+      "ids": [
+        28,
+        216,
+        33
+      ],
+      "seconds": 4.770329082995886
+    }
+  ]
+}

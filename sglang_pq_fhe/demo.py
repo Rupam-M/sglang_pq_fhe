@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager, nullcontext
 import json
+from pathlib import Path
 import socket
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from .protocol import STEPS
 
 
 @contextmanager
-def local_server(native):
+def local_server(native, bundle=DATA, device=None):
     # Bind once and pass the listening socket to Uvicorn to avoid port races.
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -23,7 +24,7 @@ def local_server(native):
         origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
         proc = subprocess.Popen(
             [sys.executable, "-m", "sglang_pq_fhe.demo", "--worker", str(native),
-             "--fd", str(listener.fileno())], pass_fds=(listener.fileno(),))
+             *(["--device", device] if device else []), "--bundle", str(bundle), "--fd", str(listener.fileno())], pass_fds=(listener.fileno(),))
         try:
             deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
@@ -49,17 +50,21 @@ def local_server(native):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("prompt", nargs="?", default="Hello", help="one SmolLM2 token, e.g. Hello, The or Paris")
+    parser.add_argument("prompt", nargs="?", default="Hello", help="one model token, e.g. Hello, The or Paris")
     parser.add_argument("--max-tokens", type=int, choices=range(1, STEPS+1), default=STEPS)
+    parser.add_argument("--device", help="opt in to linear encrypted lookup on cuda, cuda:N, mps or cpu")
+    parser.add_argument("--bundle", type=Path, default=DATA, help="compiled model bundle directory")
     parser.add_argument("--url", help="origin of an existing server launched with --enable-fhe")
     parser.add_argument("--native", help="path to a separately built native worker")
     parser.add_argument("--json", action="store_true", help="print the decoded response as JSON")
     args = parser.parse_args()
+    if args.url and args.device:
+        parser.error("the remote server selects its evaluation device")
     try:
         native = native_path(args.native)
-        server = nullcontext(args.url) if args.url else local_server(native)
+        server = nullcontext(args.url) if args.url else local_server(native, args.bundle, args.device)
         with server as origin:
-            client = Client(origin, native, DATA / "client_tokenizer")
+            client = Client(origin, native, args.bundle / "client_tokenizer")
             client.token_id(args.prompt)  # Validate before the session-key upload.
             with client:
                 result = client.complete(args.prompt, args.max_tokens)
@@ -75,10 +80,12 @@ def worker():
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", required=True)
+    parser.add_argument("--device", help="opt in to linear encrypted lookup on cuda, cuda:N, mps or cpu")
+    parser.add_argument("--bundle", type=Path, default=DATA)
     parser.add_argument("--fd", type=int, required=True)
     args = parser.parse_args()
     app = FastAPI()
-    register(app, args.worker, DATA)
+    register(app, args.worker, args.bundle, args.device)
     uvicorn.run(app, fd=args.fd, log_level="error")
 
 

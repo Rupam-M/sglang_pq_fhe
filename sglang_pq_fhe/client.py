@@ -1,5 +1,6 @@
 """Client-side tokenization, key management, and greedy completion decoding."""
 import base64
+import hashlib
 import http.client
 import json
 from pathlib import Path
@@ -7,7 +8,9 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from .protocol import MODEL, PROTOCOL, REQUEST_BYTES, RESPONSE_BYTES, REVISION, ROWS, STEPS
+from .artifacts import DATA
+from .bundle import read_bundle
+from .protocol import PROTOCOL, REQUEST_BYTES, STEPS
 
 
 class Client:
@@ -18,9 +21,15 @@ class Client:
         if self.url.scheme not in ("http", "https") or self.url.path not in ("", "/"):
             raise ValueError("expected an HTTP server origin")
         self.native = str(native)
-        self.tokenizer = Tokenizer.from_file(str(Path(tokenizer_dir) / "tokenizer.json"))
+        directory = Path(tokenizer_dir).parent
+        self.bundle = read_bundle(directory if (directory/"greedy3.json").exists() else DATA)
+        token_bytes = (Path(tokenizer_dir) / "tokenizer.json").read_bytes()
+        if hashlib.sha256(token_bytes).hexdigest() != self.bundle.tokenizer_sha256:
+            raise ValueError("client tokenizer does not match the model bundle")
+        self.tokenizer = Tokenizer.from_str(token_bytes.decode("utf-8"))
         self.session = None
         self.keys = None
+        self.linear = False
 
     def request(self, method, path, body=None, headers=None):
         transport = http.client.HTTPSConnection if self.url.scheme == "https" else http.client.HTTPConnection
@@ -39,17 +48,29 @@ class Client:
         if self.keys is not None:
             raise RuntimeError("session is already open")
         caps = self.request("GET", "/v1/fhe/capabilities")
-        if (caps["protocol"], caps["model"], caps["revision"]) != (PROTOCOL, MODEL, REVISION):
+        if (caps["protocol"], caps["model"], caps["revision"]) != (self.bundle.protocol, self.bundle.model, self.bundle.revision):
             raise ValueError("incompatible server")
+        if self.bundle.protocol != PROTOCOL and caps.get("bundle_id") != self.bundle.fingerprint:
+            raise ValueError("client and server model bundles differ")
         self.keys = TemporaryDirectory()
         try:
-            subprocess.run([self.native, "setup", self.keys.name], check=True)
-            material = Path(self.keys.name) / "evaluation.bin"
-            with material.open("rb") as f:
-                response = self.request("POST", "/v1/fhe/sessions", f, {
-                    "Content-Type": "application/octet-stream", "Content-Length": str(material.stat().st_size)})
+            from .linear import MODE
+            evaluation = caps.get("evaluation", "tfhe-lookup")
+            if evaluation not in (MODE, "tfhe-lookup"):
+                raise ValueError("unknown encrypted evaluation mode")
+            self.linear = evaluation == MODE
+            if self.linear:
+                subprocess.run([self.native, "linear-key", self.keys.name], check=True)
+                response = self.request("POST", "/v1/fhe/sessions", b"", {
+                    "Content-Type": "application/octet-stream", "Content-Length": "0"})
+            else:
+                subprocess.run([self.native, "setup", self.keys.name], check=True)
+                material = Path(self.keys.name) / "evaluation.bin"
+                with material.open("rb") as f:
+                    response = self.request("POST", "/v1/fhe/sessions", f, {
+                        "Content-Type": "application/octet-stream", "Content-Length": str(material.stat().st_size)})
+                material.unlink()
             self.session = response["session"]
-            material.unlink()
         except BaseException:
             self.keys.cleanup()
             self.keys = None
@@ -58,7 +79,7 @@ class Client:
 
     def token_id(self, text):
         ids = self.tokenizer.encode(text, add_special_tokens=False).ids
-        if len(ids) != 1 or not 0 <= ids[0] < ROWS:
+        if len(ids) != 1 or not 0 <= ids[0] < self.bundle.rows:
             raise ValueError("this table supports exactly one input token")
         return ids[0]
 
@@ -69,27 +90,30 @@ class Client:
             raise ValueError("expected a text prompt and one to three output tokens")
         token_id = self.token_id(text)
         secret = str(Path(self.keys.name) / "secret.bin")
-        query = subprocess.check_output([self.native, "encrypt", secret], input=json.dumps(token_id).encode())
-        if len(query) != REQUEST_BYTES:
+        from .linear import query_bytes
+        command = (["linear-encrypt", secret, str(self.bundle.rows)] if self.linear else
+                   [*self.bundle.native_args("encrypt"), secret, *self.bundle.native_tail()])
+        query = subprocess.check_output([self.native, *command], input=json.dumps(token_id).encode())
+        if len(query) != (query_bytes(self.bundle.rows) if self.linear else REQUEST_BYTES):
             raise ValueError("invalid native client output")
         body = json.dumps({"session": self.session, "query": base64.b64encode(query).decode()},
                           separators=(",", ":")).encode()
         reply = self.request("POST", "/v1/fhe/completions", body, {"Content-Type": "application/json"})
-        if reply["protocol"] != PROTOCOL:
+        if reply["protocol"] != self.bundle.protocol:
             raise ValueError("incompatible reply")
         ciphertext = base64.b64decode(reply["result"], validate=True)
-        if len(ciphertext) != RESPONSE_BYTES:
+        if len(ciphertext) != self.bundle.response_bytes:
             raise ValueError("invalid encrypted result length")
-        tokens = json.loads(subprocess.check_output([self.native, "decrypt", secret], input=ciphertext))
-        if len(tokens) != STEPS or any(not 0 <= token < ROWS for token in tokens):
+        tokens = json.loads(subprocess.check_output([self.native, *self.bundle.native_args("decrypt"), secret, *self.bundle.native_tail()], input=ciphertext))
+        if len(tokens) != STEPS or any(not 0 <= token < self.bundle.rows for token in tokens):
             raise ValueError("invalid decoded token IDs")
         # The compiled oracle uses ignore_eos=True. Respect EOS at presentation time.
         selected = tokens[:max_tokens]
         reason = "length"
-        if 0 in selected:
-            selected = selected[:selected.index(0)]
+        if any(token in self.bundle.eos for token in selected):
+            selected = selected[:next(i for i, token in enumerate(selected) if token in self.bundle.eos)]
             reason = "stop"
-        return {"object": "text_completion", "model": MODEL,
+        return {"object": "text_completion", "model": self.bundle.model,
                 "choices": [{"index": 0, "text": self.tokenizer.decode(selected), "finish_reason": reason}],
                 "token_ids": selected}
 

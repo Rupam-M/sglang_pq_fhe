@@ -1,6 +1,6 @@
 # Experiment log
 
-We are testing whether encrypted inference can preserve model outputs and stay within 15 ms of plaintext SGLang per warm request. The first measurements cover one embedding lookup in a single process. End-to-end generation, greedy token agreement, and accelerator compatibility still need measurement.
+We are testing whether encrypted inference can preserve model outputs and stay within 15 ms of plaintext SGLang per warm request. The first measurements cover one embedding lookup in a single process. The [portable encrypted lookup](#portable-encrypted-lookup) now has end-to-end checks on real devices. Online generation through the full encrypted transformer remains open.
 
 | Date | Experiment | Status | Finding |
 | --- | --- | --- | --- |
@@ -264,3 +264,31 @@ python scripts/native_notices.py > /tmp/sglang-native-notices.txt
 uv build --wheel
 python scripts/bundle_linux_wheel.py dist/*-any.whl experiments/seeded/target/x86_64-unknown-linux-gnu/release/session /tmp/sglang-native-notices.txt
 ```
+
+## Portable encrypted lookup
+
+The portable bundle holds three greedy continuations per input token. SGLang runs during compilation. At request time the client tokenizes locally, encrypts its selection and decrypts the answer. The compact CPU mode transfers a 24-byte selector after uploading session evaluation keys. The linear mode encrypts one indicator per vocabulary row, transfers no evaluation keys and performs the sum on the selected PyTorch device. The Qwen response is 245,880 ciphertext bytes in either mode. Sizes exclude HTTP and base64.
+
+The first Qwen2.5-0.5B build used ordinary batched BF16 generation. The CPU lookup matched the stored result on all three prompts. Live SGLang generated a different third token on Paris on both NVIDIA hosts. A second bundle used deterministic generation on an L4 across all 151,665 rows. Compare independent single-request generations with the public bundle before extending the accuracy claim to another configuration. [Original L4 results](results/portability_l4.json) · [Original RTX results](results/portability_rtx-pro-6000.json)
+
+With the project installed and a bundle downloaded, run the following command from the checkout to compare device results with its stored rows. The benchmark includes client encryption, loopback HTTP, server evaluation and client decryption. Session creation is outside the timer.
+
+```sh
+python experiments/device_lookup.py --device mps --bundle ./qwen25-05b Hello Paris Broker
+```
+
+The independent NVIDIA comparison also loads the checkpoint, runs live SGLang and checks a token ID above 65,535. The Modal runner reads the native worker and compiled bundle from the project's named volume. The RTX PRO 6000 run uses `SGLANG_BATCH_INVARIANT_OPS_ENABLE_MM_DEEPGEMM=0` to select deterministic Triton matrix multiplication in SGLang 0.5.6.post2. Its default deterministic DeepGEMM path rejected that GPU during startup.
+
+```sh
+modal run experiments/model_portability.py --gpu RTX-PRO-6000 --directory /tables/model-bundles/qwen25-05b-det --device cuda --deterministic
+```
+
+| Public L4-compiled Qwen bundle | Three private requests vs. bundle | Same prompts vs. independent live SGLang | Observed seconds per private request |
+| --- | --- | --- | --- |
+| [NVIDIA L4, CUDA](results/portability_l4_det_cuda.json) | 3/3 | 3/3 | 52.3–52.7 |
+| [NVIDIA RTX PRO 6000, CUDA](results/portability_rtx-pro-6000_det_cuda.json) | 3/3 | 2/3 | 31.3–31.6 |
+| [Apple Silicon, Metal](results/portability_mps_qwen.json) | 3/3 | No live SGLang run | 14.1–14.6 |
+
+The Qwen linear selector is 1,218,072 bytes. Timings include host-side expansion and client work. Even with deterministic inference, the L4 reference produced token 16 for the last Paris token and live RTX SGLang produced token 17. The private lookup reproduced the same L4 reference on both devices. The [SmolLM2 Metal measurements](results/portability_mps_smol.json) used the smaller 394,752-byte selector and took 4.6–4.9 seconds.
+
+The installed Linux wheel also passed the [SmolLM2 CUDA check](results/portability_smol_rtx_cuda.json) on the RTX PRO 6000 with outbound networking disabled. The three decrypted rows matched the public table.
